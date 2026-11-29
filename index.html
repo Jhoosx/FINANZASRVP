@@ -490,6 +490,25 @@ dialog h2{letter-spacing:-.035em}
   --red:#a23843;--gc:#f0deca;--on:#fff;
   --balance-gradient:linear-gradient(125deg,#382921,#67432e 65%,#76512c);
 }
+/* Paleta inspirada en Luffy */
+:root[data-palette="luffy"]{
+  --bg:#101a2d;--card:#19263e;--c2:#24344f;--line:#415171;
+  --ink:#fff8e9;--mute:#bdc9de;--gold:#ffd479;--grn:#84e5bf;
+  --red:#ff9c9c;--gc:#3d3036;--on:#302117;
+  --balance-gradient:linear-gradient(125deg,#52203b,#852337 68%,#a52e39);
+}
+:root[data-palette="luffy"] #app .hero,
+:root[data-palette="luffy"] #app .tot{border-color:#ad5a62}
+:root[data-palette="luffy"] #app .hero::after,
+:root[data-palette="luffy"] #app .tot::after{
+  border-color:#ffd47978;
+  box-shadow:0 0 0 24px #ffd47921,0 0 0 48px #ffd47915,0 0 0 72px #ffd4790b;
+}
+:root[data-palette="luffy"] #app .hl{color:#ffe1a6}
+:root[data-palette="luffy"] #app #v-ward .tot .btn{
+  background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important;
+}
+.theme-preview.luffy{background:linear-gradient(135deg,#19263e 34%,#ffd479 34% 65%,#a52e39 65%)}
 #theme svg{width:21px;height:21px}
 #theme-dialog h2{margin:0 0 14px}
 .theme-options{display:grid;gap:8px;margin:0;padding:0;border:0;min-width:0}
@@ -843,6 +862,7 @@ dialog h2{letter-spacing:-.035em}
     <label class="theme-option"><input type="radio" name="app-theme" value="dark"><span class="theme-preview" style="--preview-bg:#0d1420;--preview-accent:#7ce5bd" aria-hidden="true"></span>Oscuro</label>
     <label class="theme-option"><input type="radio" name="app-theme" value="violet"><span class="theme-preview" style="--preview-bg:#151221;--preview-accent:#d9b8ff" aria-hidden="true"></span>Violeta</label>
     <label class="theme-option"><input type="radio" name="app-theme" value="sand"><span class="theme-preview" style="--preview-bg:#f6efe5;--preview-accent:#804b28" aria-hidden="true"></span>Arena</label>
+    <label class="theme-option"><input type="radio" name="app-theme" value="luffy"><span class="theme-preview luffy" aria-hidden="true"></span>Luffy (One Piece)</label>
   </fieldset>
   <form method="dialog"><button class="btn" type="submit">Listo</button></form>
 </dialog>
@@ -897,7 +917,7 @@ var EYE='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="cur
 var HID=false;try{HID=localStorage.getItem("gastos_hide")==="1"}catch(e){}
 var money=function(n){if(HID)return "S/ ••••";return "S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})};
 var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-var THEMES={light:["light","#EDF2F6"],dark:["dark","#0D1420"],violet:["dark","#151221"],sand:["light","#F6EFE5"]};
+var THEMES={light:["light","#EDF2F6"],dark:["dark","#0D1420"],violet:["dark","#151221"],sand:["light","#F6EFE5"],luffy:["dark","#101A2D"]};
 function theme(t){
   if(!Object.hasOwn(THEMES,t))t="light";
   var root=document.documentElement;
