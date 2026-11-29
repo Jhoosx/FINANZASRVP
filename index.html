@@ -554,6 +554,34 @@ dialog h2{letter-spacing:-.035em}
 #mischat-review[hidden]{display:none}
 #mischat-review .acts{margin:0}
 #mischat-summary{margin:0;overflow-wrap:anywhere}
+/* Gestión de categorías */
+#v-cat{max-width:1080px}
+.cat-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.cat-search{position:relative;flex:1;min-width:0}
+.cat-search input{width:100%;min-height:44px;padding-inline-start:40px}
+.cat-search>span{position:absolute;inset-inline-start:13px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.cat-search svg{display:block;width:17px;height:17px}
+.cat-add{flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--gold);border-radius:12px}
+#catlist{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+#app #v-cat .cat-group{padding:0;overflow:hidden;margin:0}
+.cat-group-head{display:flex;align-items:center;gap:9px;padding:13px 14px;background:var(--c2);border-bottom:1px solid var(--line)}
+.cat-group-head h2{font-size:1rem;margin:0}
+.cat-direction{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--card);color:var(--cat-tone);flex:none}
+.cat-direction svg{width:17px;height:17px}
+.cat-count{margin-inline-start:auto;color:var(--mute);font-size:.82rem;font-variant-numeric:tabular-nums}
+.cat-rows{margin:0;padding:0 12px;list-style:none}
+.cat-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:53px}
+.cat-row+.cat-row{border-top:1px solid var(--line)}
+.cat-row b{overflow-wrap:anywhere;font-size:.9rem}
+.cat-emoji{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:color-mix(in srgb,var(--category-color) 16%,var(--card));border:1px solid color-mix(in srgb,var(--category-color) 40%,var(--line))}
+.cat-actions{display:flex;gap:2px}
+.cat-actions button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;color:var(--mute)}
+.cat-actions button:hover{background:var(--c2);color:var(--ink)}
+.cat-actions button[data-cd]:hover{color:var(--red)}
+.cat-actions svg{width:17px;height:17px}
+.cat-empty{padding:16px;margin:0;color:var(--mute);font-size:.9rem}
+@media(min-width:680px){#catlist{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media(max-width:420px){.cat-toolbar{flex-wrap:wrap}.cat-search{flex-basis:100%}.cat-add{width:100%}}
 </style>
 </head>
 <body>
@@ -714,7 +742,11 @@ dialog h2{letter-spacing:-.035em}
     </div>
   </section>
   <section id="v-cat" hidden>
-    <div class="card"><p class="sec">Categorías</p><span class="mute">Agrega, edita o elimina las tuyas</span><div id="catlist"></div></div>
+    <div class="cat-toolbar">
+      <div class="cat-search"><span data-ic="search" aria-hidden="true"></span><input id="cat-query" type="search" placeholder="Buscar categoría…" aria-label="Buscar categoría" autocomplete="off"></div>
+      <button class="pri cat-add" type="button" data-newcat="1">+ Nueva categoría</button>
+    </div>
+    <div id="catlist"></div>
   </section>
   <section id="v-prof" hidden>
     <div class="card pcard">
@@ -1100,10 +1132,29 @@ $("p-sv").onclick=function(){
   sb.from("perfil").upsert(rec).select().single().then(function(r){if(r.error)throw r.error;S.prof=r.data;photo=null;greet();profHead();$("p-ok").textContent="Datos guardados ✓"}).catch(fail).then(function(){b.disabled=false});
 };
 function renderCats(){
-  function row(c){return '<div class="row" style="grid-template-columns:40px 1fr auto"><span class="chip" style="color:'+esc(c.color)+'">'+esc(c.emoji)+'</span><b>'+esc(c.nombre)+'</b><span><button class="x" data-ce="'+c.id+'" aria-label="Editar">✎</button><button class="x" data-cd="'+c.id+'" aria-label="Eliminar">✕</button></span></div>'}
-  function sec(t,k){var l=S.cats.filter(function(c){return c.tipo===k});return '<p class="sec" style="margin-top:16px">'+t+'</p>'+(l.length?l.map(row).join(""):'<div class="empty">Sin categorías.</div>')}
-  $("catlist").innerHTML=sec("Gastos","gasto")+sec("Ingresos","ingreso")+'<button class="btn" data-newcat="1">+ Agregar categoría</button>';
+  var query=nrm($("cat-query").value.trim());
+  var editIcon='<path d="m14 5 5 5M4 20l4-.8L20 7l-3-3L5 16Z"/>';
+  var deleteIcon='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>';
+  function row(c){
+    var name=esc(c.nombre),id=esc(c.id);
+    var color=/^#[0-9a-f]{6}$/i.test(c.color)?c.color:"#8E9A97";
+    return '<li class="cat-row"><span class="cat-emoji" style="--category-color:'+color+'" aria-hidden="true">'+esc(c.emoji||"📦")+'</span><b>'+name+'</b>'
+      +'<div class="cat-actions"><button type="button" data-ce="'+id+'" aria-label="Editar '+name+'" title="Editar">'+ic(editIcon)+'</button>'
+      +'<button type="button" data-cd="'+id+'" aria-label="Eliminar '+name+'" title="Eliminar">'+ic(deleteIcon)+'</button></div></li>';
+  }
+  function group(title,type,icon,tone){
+    var categories=S.cats.filter(function(c){
+      return c.tipo===type&&nrm(c.nombre).includes(query);
+    }).sort(function(a,b){return a.nombre.localeCompare(b.nombre,"es",{sensitivity:"base",numeric:true})});
+    var empty=query?"No hay coincidencias.":"Todavía no hay categorías.";
+    return '<section class="card cat-group" aria-label="'+title+'"><div class="cat-group-head">'
+      +'<span class="cat-direction" style="--cat-tone:'+tone+'" aria-hidden="true">'+ic(IC[icon])+'</span><h2>'+title+'</h2>'
+      +'<span class="cat-count" aria-live="polite">'+categories.length+'</span></div>'
+      +(categories.length?'<ul class="cat-rows">'+categories.map(row).join("")+'</ul>':'<p class="cat-empty">'+empty+'</p>')+'</section>';
+  }
+  $("catlist").innerHTML=group("Gastos","gasto","up","var(--red)")+group("Ingresos","ingreso","down","var(--grn)");
 }
+$("cat-query").addEventListener("input",renderCats);
 function openC(c){eC=c?c.id:null;$("dkt").textContent=c?"Editar categoría":"Nueva categoría";$("k-nom").value=c?c.nombre:"";$("k-emo").value=c?c.emoji:"";$("k-col").value=c?c.color:"#E8B86A";$("k-tip").value=c?c.tipo:"gasto";$("dk").showModal()}
 $("emos").innerHTML="🍽️ 🚌 🏠 💡 💊 🎬 🛍️ 📦 💼 💰 🎓 🐶 ⛽ 📱 ✈️ 🎁 ☕ 🛒 🎮 👶".split(" ").map(function(e){return '<button type="button" data-emo="'+e+'">'+e+'</button>'}).join("");
 $("kc").onclick=function(){$("dk").close()};
