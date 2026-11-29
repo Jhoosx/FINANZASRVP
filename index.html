@@ -396,7 +396,7 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #app .wrap section>:first-child{margin-top:0!important}
 #app .hero,#app .tot{
   position:relative;isolation:isolate;overflow:hidden;
-  background:linear-gradient(125deg,#152541 5%,#18354b 65%,#15544f);
+  background:var(--balance-gradient,linear-gradient(125deg,#152541 5%,#18354b 65%,#15544f));
   color:#f5fbff;border:1px solid #537388;
   box-shadow:0 10px 28px #102b4926;
 }
@@ -477,6 +477,26 @@ dialog h2{letter-spacing:-.035em}
   #app #v-dash>#d-plan{grid-column:1/-1}
   #app #v-ward{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px;align-items:start;max-width:1020px}
 }
+/* Temas de la aplicación */
+:root[data-palette="violet"]{
+  --bg:#151221;--card:#211b30;--c2:#2c2440;--line:#473a59;
+  --ink:#f8f3fc;--mute:#c0b1d0;--gold:#d9b8ff;--grn:#8ae9bd;
+  --red:#ffa0ae;--gc:#3c2b50;--on:#251334;
+  --balance-gradient:linear-gradient(125deg,#291d42,#513167 65%,#623e69);
+}
+:root[data-palette="sand"]{
+  --bg:#f6efe5;--card:#fffaf3;--c2:#f0e5d6;--line:#e3d4c0;
+  --ink:#32251b;--mute:#6a5646;--gold:#804b28;--grn:#176449;
+  --red:#a23843;--gc:#f0deca;--on:#fff;
+  --balance-gradient:linear-gradient(125deg,#382921,#67432e 65%,#76512c);
+}
+#theme svg{width:21px;height:21px}
+#theme-dialog h2{margin:0 0 14px}
+.theme-options{display:grid;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.theme-option{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer}
+.theme-option:has(input:checked){border-color:var(--gold);background:var(--gc)}
+.theme-option input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--gold)}
+.theme-preview{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--preview-bg) 50%,var(--preview-accent) 50%)}
 </style>
 </head>
 <body>
@@ -517,7 +537,7 @@ dialog h2{letter-spacing:-.035em}
 <div class="wrap">
   <header>
     <div><h1 id="hi"></h1><span class="mute" id="screen-label">Resumen financiero</span></div>
-    <div class="hb"><button class="rb" id="eye" aria-label="Ocultar montos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="theme" aria-label="Cambiar tema">☀</button><button class="rb gold" id="prof" aria-label="Perfil">👤</button></div>
+    <div class="hb"><button class="rb" id="eye" aria-label="Ocultar montos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="theme" type="button" aria-label="Elegir tema" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><button class="rb gold" id="prof" aria-label="Perfil">👤</button></div>
   </header>
   <section id="v-dash">
     <div class="hero" id="hero"></div>
@@ -776,6 +796,16 @@ dialog h2{letter-spacing:-.035em}
   <div class="acts"><button id="tcn">Cancelar</button><button class="pri" id="tsv">Transferir</button></div>
 </dialog>
 <dialog id="dd"><div id="dd-b"></div></dialog>
+<dialog id="theme-dialog" aria-labelledby="theme-title">
+  <h2 id="theme-title">Temas de la app</h2>
+  <fieldset id="theme-options" class="theme-options" aria-labelledby="theme-title">
+    <label class="theme-option"><input type="radio" name="app-theme" value="light"><span class="theme-preview" style="--preview-bg:#edf2f6;--preview-accent:#086953" aria-hidden="true"></span>Claro</label>
+    <label class="theme-option"><input type="radio" name="app-theme" value="dark"><span class="theme-preview" style="--preview-bg:#0d1420;--preview-accent:#7ce5bd" aria-hidden="true"></span>Oscuro</label>
+    <label class="theme-option"><input type="radio" name="app-theme" value="violet"><span class="theme-preview" style="--preview-bg:#151221;--preview-accent:#d9b8ff" aria-hidden="true"></span>Violeta</label>
+    <label class="theme-option"><input type="radio" name="app-theme" value="sand"><span class="theme-preview" style="--preview-bg:#f6efe5;--preview-accent:#804b28" aria-hidden="true"></span>Arena</label>
+  </fieldset>
+  <form method="dialog"><button class="btn" type="submit">Listo</button></form>
+</dialog>
 <dialog id="pm">
   <div class="pmh"><div class="av pmav" id="pm-av">👤</div><div><b id="pm-n"></b><span class="mute" id="pm-m"></span><span class="mute" id="pm-s"></span></div></div>
   <div class="pml" id="pm-l"></div>
@@ -827,7 +857,16 @@ var EYE='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="cur
 var HID=false;try{HID=localStorage.getItem("gastos_hide")==="1"}catch(e){}
 var money=function(n){if(HID)return "S/ ••••";return "S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})};
 var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("gastos_theme2",t)}catch(e){}$("theme").textContent=t==="dark"?"☀":"☾";document.querySelector('meta[name=theme-color]').content=t==="dark"?"#0D1420":"#EDF2F6";syncSw()}
+var THEMES={light:["light","#EDF2F6"],dark:["dark","#0D1420"],violet:["dark","#151221"],sand:["light","#F6EFE5"]};
+function theme(t){
+  if(!Object.hasOwn(THEMES,t))t="light";
+  var root=document.documentElement;
+  root.dataset.theme=THEMES[t][0];
+  root.dataset.palette=t;
+  try{localStorage.setItem("gastos_theme2",t)}catch(e){}
+  document.querySelector('meta[name=theme-color]').content=THEMES[t][1];
+  $("theme-options").querySelector('input[value="'+t+'"]').checked=true;
+}
 var th="light";try{th=localStorage.getItem("gastos_theme2")||"light"}catch(e){}
 /* ---- cuentas (Supabase) ---- */
 var sb=null;try{sb=supabase.createClient(window.SB_URL,window.SB_KEY)}catch(e){}
@@ -906,7 +945,11 @@ $("lo").onclick=function(){
 function doOut(){
   sb.auth.signOut().then(function(){U=null;S={acc:[],mov:[],cats:[],prof:{},cred:[],serv:[],hab:[],sue:[]};$("app").hidden=true;$("auth").hidden=false;setMode("in");bgv(true)});
 };
-$("theme").onclick=function(){theme(document.documentElement.dataset.theme==="dark"?"light":"dark")};
+$("theme").onclick=function(){
+  $("theme-dialog").showModal();
+  $("theme-options").querySelector(":checked").focus();
+};
+$("theme-options").onchange=function(event){theme(event.target.value)};
 function eyeUI(){$("eye").innerHTML=HID?EYEOFF:EYE;$("eye").setAttribute("aria-label",HID?"Mostrar montos":"Ocultar montos");syncSw()}
 $("eye").onclick=function(){HID=!HID;try{localStorage.setItem("gastos_hide",HID?"1":"0")}catch(e){}eyeUI();render()};
 function inM(m){return m.date.slice(0,7)===cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0")}
@@ -1292,11 +1335,11 @@ $("qa").innerHTML=QA.map(function(q){return '<button data-sd="'+q[0]+'"'+(q[3]?'
 function pname(){var p=S.prof||{},n=((p.nombre||"")+" "+(p.apellido||"")).trim()||EM.split("@")[0];return n.charAt(0).toUpperCase()+n.slice(1)}
 function since(){return MS?"Miembro desde "+new Date(MS).toLocaleDateString("es-PE",{month:"long",year:"numeric"}):""}
 function profHead(){$("p-name").textContent=pname();$("p-mail2").textContent=EM;var t=since();$("p-since").textContent=t;$("p-since").hidden=!t}
-function syncSw(){[].forEach.call(document.querySelectorAll("[data-sw]"),function(e){e.classList.toggle("on",e.dataset.sw==="theme"?document.documentElement.dataset.theme==="dark":HID)})}
-var PM=[["prof","user","Mi perfil","Foto y datos personales"],["cat","tag","Categorías","Administra tus categorías"],["serv","doc","Servicios","Tus pagos de cada mes"],["theme","moon","Modo oscuro","Cambia la apariencia","sw"],["hide","eye","Ocultar montos","Oculta tus saldos en pantalla","sw"],["out","logout","Cerrar sesión","Salir de tu cuenta","red"]];
+function syncSw(){[].forEach.call(document.querySelectorAll("[data-sw]"),function(e){e.classList.toggle("on",HID)})}
+var PM=[["prof","user","Mi perfil","Foto y datos personales"],["cat","tag","Categorías","Administra tus categorías"],["serv","doc","Servicios","Tus pagos de cada mes"],["theme","moon","Temas","Elige la apariencia de la app"],["hide","eye","Ocultar montos","Oculta tus saldos en pantalla","sw"],["out","logout","Cerrar sesión","Salir de tu cuenta","red"]];
 function pmRows(L){return L.map(function(r){return '<button class="pmr'+(r[4]==="red"?' red':'')+'" data-pm="'+r[0]+'"><span class="pmi">'+ic(IC[r[1]])+'</span><span class="pmt"><b>'+r[2]+'</b><small>'+r[3]+'</small></span>'+(r[4]==="sw"?'<span class="sw" data-sw="'+r[0]+'"></span>':'<span class="cv">›</span>')+'</button>'}).join("")}
 $("pm-l").innerHTML=pmRows(PM);
-$("pp-l").innerHTML=pmRows(PM.filter(function(r){return r[4]==="sw"}));
+$("pp-l").innerHTML=pmRows(PM.filter(function(r){return r[0]==="theme"||r[4]==="sw"}));
 function openPM(){$("pm-n").textContent=pname();$("pm-m").textContent=EM;$("pm-s").textContent=since();syncSw();$("pm").showModal()}
 $("pm").onclick=function(e){if(e.target===this)this.close()};
 var lastHv=0;
@@ -1675,7 +1718,7 @@ document.addEventListener("click",function(ev){
     $("m-d1").value=mFrom;$("m-d2").value=mTo;render()}
   else if(d.mclr){mq="";mAcc="";mCat="";mFrom="";mTo="";$("m-q").value="";$("m-qc").hidden=true;$("m-d1").value="";$("m-d2").value="";render()}
   else if(d.pm){var k=d.pm;
-    if(k==="theme"){$("theme").click();syncSw()}
+    if(k==="theme"){$("theme").onclick()}
     else if(k==="hide"){$("eye").click();syncSw()}
     else{if($("pm").open)$("pm").close();if(k==="prof")go("prof");else if(k==="cat")go("cat");else if(k==="serv")go("serv");else if(k==="out")$("lo").click()}}
   else if(d.mv){openD(d.mv)}
