@@ -426,6 +426,23 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
   </section>
   <section id="v-bank" hidden>
     <div class="card"><p class="sec">Mis bancos</p><span class="mute">Bancos, tarjetas y efectivo</span><div id="blist"></div></div>
+    <div class="card"><button class="btn" type="button" data-go="ward">Ver Wardadito BCP</button></div>
+  </section>
+  <section id="v-ward" hidden>
+    <div class="tot" style="margin:0 0 16px">
+      <p class="sec">Wardadito BCP</p>
+      <span class="mute">Ahorro estimado</span>
+      <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
+      <span class="mute" id="ward-days">S/ 1.00 al día</span>
+    </div>
+    <div class="card">
+      <form id="ward-form">
+        <label for="ward-start">Fecha del primer ahorro</label>
+        <input id="ward-start" type="date" required>
+        <button class="btn" type="submit">Guardar fecha</button>
+      </form>
+      <p class="mute plan-note">Calculado desde tu primer ahorro hasta hoy. La fecha se guarda en este dispositivo.</p>
+    </div>
   </section>
   <section id="v-cred" hidden>
     <div class="tot" id="cr-sum" style="margin:0 0 16px"></div>
@@ -504,6 +521,7 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
   <button data-go="cred"><span data-ic="card"></span>Crédito</button>
   <button data-go="serv" class="mhid"><span data-ic="doc"></span>Servicios</button>
   <button data-go="plan" class="mhid"><span data-ic="chart"></span>Mi plan</button>
+  <button data-go="ward" class="mhid"><span data-ic="bank"></span>Wardadito</button>
   <button data-go="cat" class="mhid"><span data-ic="tag"></span>Categorías</button>
 </nav>
 </div>
@@ -1162,9 +1180,34 @@ $("m-fa").onchange=function(){mAcc=this.value;render()};
 $("m-fcat").onchange=function(){mCat=this.value;render()};
 $("m-d1").onchange=function(){mFrom=this.value;render()};
 $("m-d2").onchange=function(){mTo=this.value;render()};
-function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan"].forEach(function(x){$("v-"+x).hidden=x!==v});
+function wardDays(start,end){
+  return Math.max(0,1+(Date.parse(end)-Date.parse(start))/864e5);
+}
+function wardKey(){return "gastos_wardadito_"+U}
+function showWardadito(){
+  var input=$("ward-start"),now=today(),start="";
+  input.max=now;
+  try{if(U)start=localStorage.getItem(wardKey())||""}catch(e){}
+  input.value=start;
+  var days=input.value?wardDays(input.value,now):0;
+  $("ward-total").textContent=days?money(days):"—";
+  $("ward-days").textContent=days?"S/ 1.00 al día · "+days+(days===1?" día":" días"):"S/ 1.00 al día";
+}
+$("ward-form").onsubmit=function(event){
+  event.preventDefault();
+  var input=$("ward-start");
+  input.max=today();
+  if(!input.reportValidity()||!U)return;
+  try{localStorage.setItem(wardKey(),input.value)}catch(e){
+    toast("No se pudo guardar la fecha en este dispositivo.");
+    return;
+  }
+  showWardadito();
+  toast("Fecha guardada");
+};
+function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan","ward"].forEach(function(x){$("v-"+x).hidden=x!==v});
   Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){b.classList.toggle("on",b.dataset.go===v)});
-  sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();window.scrollTo(0,0)}
+  sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward")showWardadito();window.scrollTo(0,0)}
 function fail(){toast("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}
 function up(t,rec,id){var q=id?sb.from(t).update(rec).eq("id",id):sb.from(t).insert(rec);return q.select().single().then(function(r){if(r.error)throw r.error;return r.data})}
 function rm(t,id){return sb.from(t).delete().eq("id",id).then(function(r){if(r.error)throw r.error})}
