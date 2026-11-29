@@ -339,6 +339,9 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 .link2{border:0;background:none;color:var(--gold);font-weight:700;text-decoration:underline;padding:0}
 .st{gap:0}.st>div{background:none!important;border-radius:0;padding:4px 10px;border-left:1px solid var(--line)}.st>div:first-child{border-left:0;padding-left:2px}
 .dgt b{color:var(--gold)}
+.plan-balance{margin:0 0 16px;gap:6px}
+.plan-balance .tv{font-size:clamp(2.25rem,8vw,3.5rem);line-height:1.05;overflow-wrap:anywhere}
+.plan-balance .ln2{border-color:rgba(255,255,255,.24)}
 .plan-details summary{cursor:pointer;font-weight:700}
 #v-plan .plan-details:not(.card){margin-top:12px}
 #v-plan .plan-details[open] > summary{margin-bottom:10px}
@@ -433,20 +436,26 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
     <div class="card"><p class="sec">Mis servicios</p><span class="mute">Lo que pagas cada mes</span><div id="sv-list"></div><button class="btn" data-newsv="1">+ Agregar servicio</button></div>
   </section>
   <section id="v-plan" hidden>
-    <div class="card">
-      <p class="sec">Ciclo de pago</p>
-      <span class="mute plan-note" id="pl-cycle-dates"></span>
-      <div id="pl-cycle"></div>
+    <div class="tot plan-balance">
+      <span id="pl-next-title"></span>
+      <div id="pl-balance-label"></div>
+      <strong class="num tv" id="pl-balance-amount"></strong>
       <details class="plan-details">
-        <summary id="pl-next-title">Proyección hasta el próximo pago</summary>
+        <summary>Cómo se calcula</summary>
         <div id="pl-sum"></div>
       </details>
     </div>
     <div class="card">
-      <p class="sec">Resumen mensual estimado</p>
-      <div id="pl-mes"></div>
-      <details class="plan-details"><summary>Ver detalle de gastos</summary><div id="pl-breakdown"></div></details>
+      <p class="sec">Ciclo de pago actual</p>
+      <span class="mute plan-note" id="pl-cycle-dates"></span>
+      <div id="pl-cycle"></div>
     </div>
+    <details class="card plan-details">
+      <summary>Estimación de un mes típico</summary>
+      <p class="mute plan-note">Sueldos mensuales menos gastos habituales de los próximos 30 días, servicios y cuotas del mes.</p>
+      <div id="pl-mes"></div>
+      <div id="pl-breakdown"></div>
+    </details>
     <div class="card">
       <p class="sec">Sueldos</p>
       <div id="pl-sue"></div>
@@ -1022,10 +1031,11 @@ function renderPlan(){
   $("pl-cycle-dates").textContent="Del "+fmtD(dstr(cycle.start))+" al "+fmtD(dstr(end))+(S.sue.length?"":" · Fechas estimadas");
   $("pl-cycle").innerHTML=ln("Gastos habituales del ciclo",cycleHab)
     +(S.sue.length?"":'<span class="mute plan-note">Agrega tu sueldo para usar tus fechas reales de pago.</span>');
-  $("pl-next-title").textContent=(S.sue.length?"Próximo cobro":"Próximo cobro estimado")+" · "+fd;
+  $("pl-next-title").textContent=(S.sue.length?"Antes de tu próximo cobro":"Antes del cobro estimado")+" · "+fd;
+  $("pl-balance-label").textContent=P.left<0?"Te faltarían":"Te quedarían";
+  $("pl-balance-amount").textContent=money(Math.abs(P.left));
   $("pl-sum").innerHTML=ln("Dinero disponible hoy",P.mon)
-    +ln("Gastos previstos desde hoy",P.hab+P.srv+P.cuo)
-    +result(P.left);
+    +ln("Gastos previstos hasta el cobro",P.hab+P.srv+P.cuo);
   $("d-plan").innerHTML='<div class="crh"><div><p class="sec">Mi plan</p><span class="mute">'+(S.sue.length?'Hasta tu sueldo del ':'Hasta el cobro estimado del ')+fd+'</span></div><button class="x" data-go="plan" style="color:var(--gold);font-weight:700">Ver plan ›</button></div>'+result(P.left);
   $("pl-hab").innerHTML=S.hab.length?S.hab.map(function(h){
     var c=cat(h.cat);
