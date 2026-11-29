@@ -349,6 +349,12 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #v-plan .row{gap:8px;grid-template-columns:40px minmax(0,1fr) auto auto}
 #v-plan .row > div{overflow-wrap:anywhere}
 #v-plan .row > .num,#v-plan .row > span:last-child{white-space:nowrap}
+#v-ward .ward-calendar-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+#v-ward #ward-month{text-align:center;text-transform:capitalize}
+#v-ward .ward-month-button{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--c2);color:var(--ink);font-size:22px;cursor:pointer}
+#v-ward .ward-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#v-ward .ward-calendar-day{display:grid;justify-items:center;align-content:center;min-height:42px;border-radius:8px;background:var(--c2);font-size:13px}
+#v-ward .ward-calendar-day.ward-saved{background:var(--gc);color:var(--grn);font-weight:700}
 </style>
 </head>
 <body>
@@ -442,6 +448,19 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
         <button class="btn" type="submit">Guardar fecha</button>
       </form>
       <p class="mute plan-note">Calculado desde tu primer ahorro hasta hoy. La fecha se guarda en este dispositivo.</p>
+    </div>
+    <div class="card">
+      <p class="sec">Calendario de ahorro</p>
+      <div class="ward-calendar-header">
+        <button class="ward-month-button" id="ward-prev" type="button" aria-label="Mes anterior">‹</button>
+        <strong id="ward-month" aria-live="polite"></strong>
+        <button class="ward-month-button" id="ward-next" type="button" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="ward-calendar-grid mute" aria-hidden="true">
+        <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+      </div>
+      <div class="ward-calendar-grid" id="ward-calendar"></div>
+      <p class="mute plan-note">✓ S/ 1 de ahorro simulado</p>
     </div>
   </section>
   <section id="v-cred" hidden>
@@ -1184,6 +1203,40 @@ function wardDays(start,end){
   return Math.max(0,1+(Date.parse(end)-Date.parse(start))/864e5);
 }
 function wardKey(){return "gastos_wardadito_"+U}
+var wardMonthOffset=0;
+function renderWardCalendar(){
+  var now=today(),start="";
+  try{if(U)start=localStorage.getItem(wardKey())||""}catch(e){}
+  var current=new Date(now+"T12:00:00");
+  var month=new Date(current.getFullYear(),current.getMonth()+wardMonthOffset,1,12);
+  var year=month.getFullYear(),monthIndex=month.getMonth();
+  var prefix=String(year).padStart(4,"0")+"-"+String(monthIndex+1).padStart(2,"0")+"-";
+  var dayCount=new Date(year,monthIndex+1,0).getDate();
+  var grid=$("ward-calendar");
+  $("ward-month").textContent=month.toLocaleDateString("es-PE",{month:"long",year:"numeric"});
+  grid.replaceChildren();
+  for(var gap=(month.getDay()+6)%7;gap>0;gap--){
+    var blank=document.createElement("span");
+    blank.setAttribute("aria-hidden","true");
+    grid.appendChild(blank);
+  }
+  for(var day=1;day<=dayCount;day++){
+    var date=prefix+String(day).padStart(2,"0");
+    var saved=!!start&&date>=start&&date<=now;
+    var cell=document.createElement("span");
+    cell.className="ward-calendar-day"+(saved?" ward-saved":"");
+    cell.textContent=day;
+    if(saved){
+      var check=document.createElement("span");
+      check.setAttribute("aria-label","S/ 1 de ahorro simulado");
+      check.textContent="✓";
+      cell.appendChild(check);
+    }
+    grid.appendChild(cell);
+  }
+}
+$("ward-prev").onclick=function(){wardMonthOffset--;renderWardCalendar()};
+$("ward-next").onclick=function(){wardMonthOffset++;renderWardCalendar()};
 function showWardadito(){
   var input=$("ward-start"),now=today(),start="";
   input.max=now;
@@ -1191,6 +1244,8 @@ function showWardadito(){
   input.value=start;
   var days=input.value?wardDays(input.value,now):0;
   $("ward-total").textContent=days?money(days):"—";
+  wardMonthOffset=0;
+  renderWardCalendar();
   $("ward-days").textContent=days?"S/ 1.00 al día · "+days+(days===1?" día":" días"):"S/ 1.00 al día";
 }
 $("ward-form").onsubmit=function(event){
