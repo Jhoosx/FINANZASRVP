@@ -94,13 +94,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .fab{display:none}
 .sd,.sdbg{display:none!important}
 #fabs{
-  display:flex;align-items:center;gap:6px;position:fixed;right:clamp(20px,3.2vw,56px);bottom:20px;z-index:12;
-  padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 9px 28px #0003
+  display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;right:20px;bottom:20px;z-index:12
 }
 #fabs button{
-  --action-color:var(--gold);display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;
-  border:1px solid transparent;border-radius:10px;background:color-mix(in srgb,var(--action-color) 11%,var(--card));
-  color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer
+  --action-color:var(--gold);display:grid;place-items:center;width:48px;height:48px;box-sizing:border-box;padding:0;
+  border:1px solid color-mix(in srgb,var(--action-color) 34%,var(--line));border-radius:50%;
+  background:color-mix(in srgb,var(--action-color) 11%,var(--card));color:var(--action-color);
+  box-shadow:0 5px 16px #0003;cursor:pointer
 }
 #fabs button[data-sd="ing"]{--action-color:var(--grn)}
 #fabs button[data-sd="gas"]{--action-color:var(--red)}
@@ -872,9 +872,9 @@ html::-webkit-scrollbar { display: none; }
   <button class="fab" id="add" aria-label="Agregar">+</button>
 </div>
 <div class="dsk" id="fabs" role="group" aria-label="Registrar movimientos">
-  <button type="button" data-sd="ing"><span data-ic="down" aria-hidden="true"></span>Ingreso</button>
-  <button type="button" data-sd="gas"><span data-ic="up" aria-hidden="true"></span>Gasto</button>
-  <button type="button" data-sd="atj"><span data-ic="zap" aria-hidden="true"></span>Atajo</button>
+  <button type="button" data-sd="ing" aria-label="Ingreso"><span data-ic="down" aria-hidden="true"></span></button>
+  <button type="button" data-sd="gas" aria-label="Gasto"><span data-ic="up" aria-hidden="true"></span></button>
+  <button type="button" data-sd="atj" aria-label="Atajo"><span data-ic="zap" aria-hidden="true"></span></button>
 </div>
 <nav class="nav" aria-label="Navegación principal">
   <div class="brand dsk"><img src="icons/icon-192.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">Mis Gastos</div>
