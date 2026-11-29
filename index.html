@@ -355,6 +355,8 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #v-ward .ward-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 #v-ward #ward-toggle-status{display:block;margin-top:5px}
 #v-ward .ward-date-editor{margin:6px 0;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.25)}
+#ward-settings form+form{margin-top:14px}
+#ward-sync:empty{display:none}
 #v-ward .ward-date-editor summary{width:fit-content;padding:8px 0;cursor:pointer}
 #v-ward #ward-form{margin:6px 0 8px}
 #list .ward-movement{background:color-mix(in srgb,#c99732 14%,var(--card));border-inline-start:3px solid #c99732;padding-inline:10px;border-radius:8px}
@@ -696,18 +698,28 @@ dialog h2{letter-spacing:-.035em}
       <p class="sec">Wardadito BCP</p>
       <span class="mute">Disponible para retirar</span>
       <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
-      <span class="mute" id="ward-days">S/ 1.00 al día</span>
+      <span class="mute" id="ward-days"></span>
       <span class="mute" id="ward-debit"></span>
       <div class="ward-actions">
         <button class="btn" id="ward-deposit" type="button">Guardar desde BCP</button>
         <button class="btn2" id="ward-withdraw" type="button">Retirar a BCP</button>
       </div>
-      <details class="ward-date-editor" id="ward-date-editor">
-        <summary>Editar fecha</summary>
-        <form id="ward-form">
-          <label for="ward-start">Fecha del primer ahorro</label>
-          <input id="ward-start" type="date" required>
-          <button class="btn" type="submit">Guardar fecha</button>
+      <p class="mute" id="ward-sync" role="status"></p>
+      <button class="btn2" id="ward-retry" type="button" hidden>Reintentar sincronización</button>
+      <button class="btn2" id="ward-import" type="button" hidden>Recuperar ahorro de este dispositivo</button>
+      <details class="ward-date-editor" id="ward-settings">
+        <summary>Editar saldo y descuento</summary>
+        <form id="ward-balance-form">
+          <label for="ward-balance">Saldo actual de Wardadito (S/)</label>
+          <input id="ward-balance" type="number" inputmode="decimal" min="0" max="9999999999.99" step="0.01" required>
+          <p class="mute">Ajusta el saldo que ya tienes ahorrado sin modificar tu saldo BCP.</p>
+          <button class="btn2" id="ward-save-balance" type="submit">Guardar saldo</button>
+        </form>
+        <form id="ward-daily-form">
+          <label for="ward-daily">Descuento diario (S/)</label>
+          <input id="ward-daily" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required>
+          <p class="mute">El descuento empieza al activarlo. Si ya se registró el de hoy, el nuevo monto se aplica mañana.</p>
+          <button class="btn2" id="ward-save-daily" type="submit">Guardar monto diario</button>
         </form>
       </details>
       <button class="ward-toggle" id="ward-toggle" type="button" role="switch" aria-checked="false" aria-label="Descuento diario de Wardadito">
@@ -726,7 +738,7 @@ dialog h2{letter-spacing:-.035em}
         <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
       </div>
       <div class="ward-calendar-grid" id="ward-calendar"></div>
-      <p class="mute plan-note">✓ S/ 1 de ahorro</p>
+      <p class="mute plan-note">✓ Día con ahorro registrado</p>
     </div>
   </section>
   <section id="v-cred" hidden>
@@ -1067,7 +1079,7 @@ $("arec").onsubmit=function(ev){
 function mapM(e){return{id:e.id,tipo:e.tipo||"gasto",amount:Number(e.amount),cat:e.cat,note:e.note||"",date:e.date,cuenta:e.cuenta_id,ts:Date.parse(e.created_at)||0}}
 function mapA(a){return{id:a.id,nombre:a.nombre,tipo:a.tipo,saldo:Number(a.saldo),limite:Number(a.limite||0)}}
 function enter(user){
-  U=user.id;EM=user.email||"";MS=user.created_at||"";
+  U=user.id;EM=user.email||"";MS=user.created_at||"";wardCloud={};
   Promise.all([sb.from("cuentas").select("*"),sb.from("gastos").select("*"),sb.from("categorias").select("*").order("created_at"),sb.from("perfil").select("*").maybeSingle(),sb.from("creditos").select("*").order("created_at"),sb.from("servicios").select("*").order("created_at"),sb.from("habitos").select("*").order("created_at"),sb.from("sueldos").select("*").order("created_at")]).then(function(r){
     if(r[0].error||r[1].error||r[2].error||r[3].error||r[4].error||r[5].error)throw 0;
     S={acc:r[0].data.map(mapA),mov:r[1].data.map(mapM),cats:r[2].data,prof:r[3].data||{},cred:r[4].data.map(mapR),serv:r[5].data.map(mapS),hab:(r[6].error||!r[6].data?[]:r[6].data).map(mapH),sue:(r[7].error||!r[7].data?[]:r[7].data).map(mapU)};
@@ -1076,7 +1088,7 @@ function enter(user){
   }).then(function(){
     applyCats();greet();showAv(S.prof.foto||"");
     $("a-pass").value="";$("a-pass2").value="";$("a-err").textContent="";
-    showApp();cur=new Date();cur.setDate(1);vst=[];curV="dash";go("dash");render();autoPay();
+    showApp();cur=new Date();cur.setDate(1);vst=[];curV="dash";go("dash");render();autoPay();wardLoad(true);
   }).catch(function(){
     toast("No se pudieron cargar tus datos. Ejecuta supabase-v8.sql en Supabase y revisa tu conexión.");
     $("auth").hidden=false;$("app").hidden=true;
@@ -1086,7 +1098,7 @@ $("prof").onclick=function(){openPM()};
 $("lo").onclick=function(){
   ask({t:"Cerrar sesión",m:"¿Quieres salir de tu cuenta?",ok:"Salir",dg:1},doOut)};
 function doOut(){
-  sb.auth.signOut().then(function(){U=null;S={acc:[],mov:[],cats:[],prof:{},cred:[],serv:[],hab:[],sue:[]};$("app").hidden=true;$("auth").hidden=false;setMode("in");bgv(true)});
+  sb.auth.signOut().then(function(){U=null;wardCloud={};S={acc:[],mov:[],cats:[],prof:{},cred:[],serv:[],hab:[],sue:[]};$("app").hidden=true;$("auth").hidden=false;setMode("in");bgv(true)});
 };
 $("theme").onclick=function(){
   $("theme-dialog").showModal();
@@ -1608,16 +1620,22 @@ $("m-d2").onchange=function(){mTo=this.value;render()};
 function wardDays(start,end){
   return Math.max(0,1+(Date.parse(end)-Date.parse(start))/864e5);
 }
-function wardKey(){return "gastos_wardadito_"+U}
-var wardFirstDebit="2026-11-29";
+var wardFirstDebit="2026-11-29"; // Only used to preserve the original local history.
 var wardDateFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit"});
+var wardCloud={};
+var wardMonthOffset=0,wardDepositMode=false,wardTransferId="";
+var wardMaxCents=999999999999;
+
+function wardEmpty(){
+  return {adjustment:0,daily:100,legacyStart:"",periods:[],transfers:[]};
+}
 function wardToday(){
   var parts={};
   wardDateFormat.formatToParts(new Date()).forEach(function(part){parts[part.type]=part.value});
   return parts.year+"-"+parts.month+"-"+parts.day;
 }
-function wardStart(){
-  try{return U?localStorage.getItem(wardKey())||"":""}catch(e){return ""}
+function wardShiftDate(date,days){
+  return new Date(Date.parse(date)+days*864e5).toISOString().slice(0,10);
 }
 function wardBcpAccount(){
   var accounts=S.acc.filter(function(a){return a.tipo==="banco"&&brand(a)===BR.bcp});
@@ -1625,88 +1643,167 @@ function wardBcpAccount(){
   var exact=accounts.filter(function(a){return nrm(a.nombre).trim()==="bcp"});
   return exact.length===1?exact[0]:null;
 }
-function wardShiftDate(date,days){
-  return new Date(Date.parse(date)+days*864e5).toISOString().slice(0,10);
+function wardState(){return wardCloud.state||wardEmpty()}
+function wardOpenPeriod(state){
+  var last=state.periods[state.periods.length-1];
+  return last&&!last.end?last:null;
 }
-function wardSchedule(){
-  var start=wardStart();
-  try{
-    var saved=U&&localStorage.getItem(wardKey()+"_schedule");
-    if(saved)return JSON.parse(saved);
-  }catch(e){}
-  return {active:!!start,periods:start?[{start:start>wardFirstDebit?start:wardFirstDebit}]:[]};
+function wardLocalHistory(){
+  if(!U)return null;
+  var key="gastos_wardadito_"+U;
+  var state=wardEmpty(),start="",schedule=null,transfers=[];
+  try{start=localStorage.getItem(key)||""}catch(e){}
+  try{schedule=JSON.parse(localStorage.getItem(key+"_schedule"))}catch(e){}
+  try{transfers=JSON.parse(localStorage.getItem(key+"_withdrawals"))}catch(e){}
+  function validDate(value){
+    return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value));
+  }
+  state.legacyStart=validDate(start)?start:"";
+  if(schedule&&Array.isArray(schedule.periods)){
+    state.periods=schedule.periods.filter(function(p){
+      return p&&validDate(p.start)&&(!p.end||(validDate(p.end)&&p.end>=p.start));
+    }).map(function(p){return {start:p.start,end:p.end||null,cents:100}});
+  }else if(state.legacyStart){
+    state.periods.push({start:start>wardFirstDebit?start:wardFirstDebit,end:null,cents:100});
+  }
+  state.transfers=(Array.isArray(transfers)?transfers:[]).filter(function(move){
+    return move&&validDate(move.date)&&Number.isSafeInteger(move.cents)&&typeof move.accountId==="string";
+  });
+  return state.legacyStart||state.periods.length||state.transfers.length?state:null;
 }
-function wardDebitPeriods(end,schedule){
-  return schedule.periods.map(function(period){
-    return {start:period.start,end:period.end&&period.end<end?period.end:end};
+function wardDebitPeriods(end,state){
+  return (state||wardState()).periods.filter(function(period){
+    return period.start<=end;
+  }).map(function(period){
+    return {start:period.start,end:period.end&&period.end<end?period.end:end,cents:period.cents};
   });
 }
-function wardDebitTotal(end){
-  return wardDebitPeriods(end,wardSchedule()).reduce(function(total,period){
-    return total+wardDays(period.start,period.end);
+function wardDebitCents(end,state){
+  return wardDebitPeriods(end,state).reduce(function(total,period){
+    return total+wardDays(period.start,period.end)*period.cents;
   },0);
 }
-function wardTransferKey(){return wardKey()+"_withdrawals"}
-function wardTransfers(){
-  if(!U)return [];
-  var saved=localStorage.getItem(wardTransferKey());
-  return saved?JSON.parse(saved):[];
+function wardDebitTotal(end){return wardDebitCents(end)/100}
+function wardTransferCents(end,accountId,state){
+  return (state||wardState()).transfers.reduce(function(cents,move){
+    return move.date<=end&&(accountId===undefined||move.accountId===accountId)?cents+move.cents:cents;
+  },0);
 }
-function wardTransferTotal(end,accountId){
-  try{
-    return wardTransfers().reduce(function(cents,m){
-      return m.date<=end&&(accountId===undefined||m.accountId===accountId)?cents+m.cents:cents;
-    },0)/100;
-  }catch(e){return 0}
+function wardTransferTotal(end,accountId){return wardTransferCents(end,accountId)/100}
+function wardLegacyDays(now,state){
+  var end=now<wardFirstDebit?now:wardShiftDate(wardFirstDebit,-1);
+  return state.legacyStart?wardDays(state.legacyStart,end):0;
 }
-function wardSavedDays(now){
-  var start=wardStart();
-  var historyEnd=now<wardFirstDebit?now:wardShiftDate(wardFirstDebit,-1);
-  return (start?wardDays(start,historyEnd):0)+(wardBcpAccount()?wardDebitTotal(now):0);
+function wardBalanceCents(now,state){
+  return state.adjustment+wardLegacyDays(now,state)*100+(wardBcpAccount()?wardDebitCents(now,state):0)
+    -wardTransferCents(now,undefined,state);
 }
-function wardAvailableCents(now){
-  return Math.max(0,wardSavedDays(now)*100-Math.round(wardTransferTotal(now)*100));
-}
+function wardAvailableCents(now){return Math.max(0,wardBalanceCents(now,wardState()))}
 function wardMovements(){
-  var account=wardBcpAccount(),now=wardToday(),moves=[];
-  try{
-    moves=wardTransfers().filter(function(m){return m.date<=now}).map(function(m){
-      var deposit=m.cents<0;
-      return {ward:true,deposit:deposit,tipo:deposit?"gasto":"ingreso",amount:Math.abs(m.cents)/100,cat:"Ahorro",note:deposit?"Aporte a Wardadito":"Retiro de Wardadito",date:m.date,cuenta:m.accountId,ts:m.ts};
-    });
-  }catch(e){}
+  var account=wardBcpAccount(),now=wardToday();
+  var moves=wardState().transfers.filter(function(m){return m.date<=now}).map(function(m){
+    var deposit=m.cents<0;
+    return {ward:true,deposit:deposit,tipo:deposit?"gasto":"ingreso",amount:Math.abs(m.cents)/100,cat:"Ahorro",note:deposit?"Aporte a Wardadito":"Retiro de Wardadito",date:m.date,cuenta:m.accountId,ts:m.ts};
+  });
   if(!account)return moves;
-  wardDebitPeriods(wardToday(),wardSchedule()).forEach(function(period){
+  wardDebitPeriods(now).forEach(function(period){
     for(var date=period.start;date<=period.end;date=wardShiftDate(date,1)){
-      moves.push({ward:true,tipo:"gasto",amount:1,cat:"Ahorro",note:"Wardadito BCP",date:date,cuenta:account.id,ts:0});
+      moves.push({ward:true,tipo:"gasto",amount:period.cents/100,cat:"Ahorro",note:"Wardadito BCP",date:date,cuenta:account.id,ts:0});
     }
   });
   return moves;
 }
-$("ward-toggle").onclick=function(){
-  if(!U||!wardStart())return;
-  var schedule=wardSchedule(),now=wardToday();
-  var last=schedule.periods[schedule.periods.length-1];
-  if(schedule.active){
-    if(last.start>now)schedule.periods.pop();
-    else last.end=now;
-  }else{
-    var start=now>wardFirstDebit?now:wardFirstDebit;
-    if(last&&last.end>=start)start=wardShiftDate(last.end,1);
-    schedule.periods.push({start:start});
-  }
-  schedule.active=!schedule.active;
-  try{localStorage.setItem(wardKey()+"_schedule",JSON.stringify(schedule))}catch(e){
-    toast("No se pudo guardar el cambio.");
-    return;
-  }
+function wardRefreshViews(){
   render();
-  showWardadito();
+  if(curV==="ward")showWardadito();
+}
+async function wardLoad(updateView){
+  var cloud=wardCloud,user=U;
+  if(!user||cloud.loading||cloud.saving)return;
+  cloud.loading=true;
+  if(updateView&&curV==="ward")showWardadito();
+  try{
+    var result=await sb.from("wardadito").select("estado,revision").eq("user_id",user).maybeSingle();
+    if(result.error)throw result.error;
+    if(U!==user||cloud!==wardCloud)return;
+    cloud.state=result.data?result.data.estado:wardEmpty();
+    cloud.revision=result.data?result.data.revision:0;
+    cloud.error="";
+  }catch(error){
+    cloud.error="No se pudo sincronizar Wardadito. Revisa la conexión o la instalación en Supabase.";
+  }finally{
+    cloud.loading=false;
+    if(updateView&&U===user&&cloud===wardCloud)wardRefreshViews();
+  }
+}
+function wardReady(){
+  return !!U&&!!wardCloud.state&&!wardCloud.loading&&!wardCloud.saving&&!wardCloud.error;
+}
+async function wardSave(change){
+  if(!wardReady())throw new Error("Espera a que Wardadito termine de sincronizarse.");
+  var cloud=wardCloud,user=U,revision=cloud.revision;
+  var state=JSON.parse(JSON.stringify(cloud.state));
+  if(change(state)===false)return;
+  cloud.saving=true;
+  if(curV==="ward")showWardadito();
+  try{
+    var fields={estado:state,revision:revision+1};
+    var result=revision
+      ?await sb.from("wardadito").update(fields).eq("user_id",user).eq("revision",revision).select("revision").maybeSingle()
+      :await sb.from("wardadito").insert(Object.assign({user_id:user},fields)).select("revision").single();
+    var conflict=result.error?result.error.code==="23505":!result.data;
+    if(U!==user||cloud!==wardCloud)throw new Error("La sesión cambió.");
+    if(conflict){
+      cloud.saving=false;
+      await wardLoad(true);
+      throw new Error("Wardadito cambió en otro dispositivo. Revisa el saldo actualizado y confirma de nuevo.");
+    }
+    if(result.error)throw new Error("No se pudo confirmar el guardado. Vuelve a intentar.");
+    cloud.state=state;
+    cloud.revision=result.data.revision;
+  }finally{
+    cloud.saving=false;
+    if(U===user&&cloud===wardCloud)wardRefreshViews();
+  }
+}
+function wardCents(input,min){
+  var cents=Math.round(input.valueAsNumber*100);
+  return Number.isSafeInteger(cents)&&cents>=min&&cents<=wardMaxCents?cents:null;
+}
+function wardClosePeriod(state,now){
+  var open=wardOpenPeriod(state);
+  if(!open)return;
+  if(open.start>now)state.periods.pop();
+  else open.end=now;
+}
+function wardStartPeriod(state,now){
+  var last=state.periods[state.periods.length-1];
+  state.periods.push({start:last&&last.end>=now?wardShiftDate(last.end,1):now,end:null,cents:state.daily});
+}
+$("ward-toggle").onclick=async function(){
+  try{
+    await wardSave(function(state){
+      var now=wardToday();
+      if(wardOpenPeriod(state))wardClosePeriod(state,now);
+      else{
+        if(!wardBcpAccount())throw new Error("Agrega una cuenta bancaria identificada como BCP.");
+        wardStartPeriod(state,now);
+      }
+    });
+  }catch(error){toast(error.message)}
 };
-var wardMonthOffset=0;
+$("ward-retry").onclick=function(){wardLoad(true)};
+$("ward-import").onclick=async function(){
+  var local=wardLocalHistory();
+  if(!local||wardCloud.revision)return;
+  try{
+    await wardSave(function(state){Object.assign(state,local)});
+    toast("Ahorro de este dispositivo sincronizado.");
+  }catch(error){toast(error.message)}
+};
 function renderWardCalendar(){
-  var now=wardToday(),start=wardStart();
-  var periods=wardBcpAccount()?wardDebitPeriods(now,wardSchedule()):[];
+  var now=wardToday(),state=wardState();
+  var periods=wardBcpAccount()?wardDebitPeriods(now,state):[];
   var current=new Date(now+"T12:00:00");
   var month=new Date(current.getFullYear(),current.getMonth()+wardMonthOffset,1,12);
   var year=month.getFullYear(),monthIndex=month.getMonth();
@@ -1722,14 +1819,15 @@ function renderWardCalendar(){
   }
   for(var day=1;day<=dayCount;day++){
     var date=prefix+String(day).padStart(2,"0");
-    var saved=(!!start&&date>=start&&date<wardFirstDebit&&date<=now)
-      ||periods.some(function(period){return date>=period.start&&date<=period.end});
+    var period=periods.find(function(period){return date>=period.start&&date<=period.end});
+    var legacy=state.legacyStart&&date>=state.legacyStart&&date<wardFirstDebit&&date<=now;
+    var cents=period?period.cents:legacy?100:0;
     var cell=document.createElement("span");
-    cell.className="ward-calendar-day"+(saved?" ward-saved":"");
+    cell.className="ward-calendar-day"+(cents?" ward-saved":"");
     cell.textContent=day;
-    if(saved){
+    if(cents){
       var check=document.createElement("span");
-      check.setAttribute("aria-label","S/ 1 de ahorro");
+      check.setAttribute("aria-label",money(cents/100)+" de ahorro");
       check.textContent="✓";
       cell.appendChild(check);
     }
@@ -1739,56 +1837,75 @@ function renderWardCalendar(){
 $("ward-prev").onclick=function(){wardMonthOffset--;renderWardCalendar()};
 $("ward-next").onclick=function(){wardMonthOffset++;renderWardCalendar()};
 function showWardadito(){
-  var input=$("ward-start"),now=wardToday(),start=wardStart();
-  input.max=now;
-  input.value=start;
-  var account=wardBcpAccount(),schedule=wardSchedule();
-  var days=wardSavedDays(now),available=wardAvailableCents(now);
-  $("ward-withdraw").disabled=!account||!available;
-  $("ward-deposit").disabled=!account||wardTransferLimit(account,true,now)<1;
+  var now=wardToday(),state=wardState(),account=wardBcpAccount(),open=wardOpenPeriod(state);
+  var needsImport=wardCloud.revision===0&&!!wardLocalHistory();
+  var ready=wardReady()&&!needsImport,available=wardAvailableCents(now);
+  $("ward-withdraw").disabled=!ready||!account||!available;
+  $("ward-deposit").disabled=!ready||!account||wardTransferLimit(account,true,now)<1;
   var toggle=$("ward-toggle");
-  toggle.disabled=!start;
-  toggle.setAttribute("aria-checked",String(schedule.active));
-  toggle.querySelector(".sw").classList.toggle("on",schedule.active);
-  $("ward-toggle-status").textContent=schedule.active?"Activado":"Desactivado";
-  $("ward-total").textContent=money(available/100);
-  wardMonthOffset=0;
-  renderWardCalendar();
+  toggle.disabled=!ready||(!open&&!account);
+  toggle.setAttribute("aria-checked",String(!!open));
+  toggle.querySelector(".sw").classList.toggle("on",!!open);
+  $("ward-toggle-status").textContent=open?"Activado · desde "+fmtD(open.start):"Desactivado";
+  $("ward-total").textContent=wardCloud.state?money(available/100):"—";
   $("ward-debit").textContent=account
-    ?"Descontado de "+account.nombre+" desde el 29/11/2026 · "+money(wardDebitTotal(now))
+    ?"Descontado de "+account.nombre+" · "+money(wardDebitTotal(now))
     :"El descuento requiere una cuenta bancaria identificada como BCP.";
-  $("ward-days").textContent=days?"S/ 1.00 al día · "+days+(days===1?" día":" días"):"S/ 1.00 al día";
+  $("ward-days").textContent=money(state.daily/100)+" al día";
+  $("ward-sync").textContent=wardCloud.error||(wardCloud.loading?"Sincronizando…"
+    :wardCloud.saving?"Guardando…":needsImport?"Recupera tu ahorro anterior antes de editarlo.":"");
+  $("ward-retry").hidden=!wardCloud.error||wardCloud.loading;
+  $("ward-import").hidden=!wardReady()||!needsImport;
+  $("ward-save-balance").disabled=!ready;
+  $("ward-save-daily").disabled=!ready;
+  renderWardCalendar();
 }
-$("ward-form").onsubmit=function(event){
-  event.preventDefault();
-  var input=$("ward-start");
-  input.max=wardToday();
-  if(!input.reportValidity()||!U)return;
-  try{localStorage.setItem(wardKey(),input.value)}catch(e){
-    toast("No se pudo guardar la fecha en este dispositivo.");
-    return;
-  }
-  render();
-  showWardadito();
-  $("ward-date-editor").open=false;
-  $("ward-date-editor").querySelector("summary").focus();
-  toast("Fecha guardada");
+$("ward-settings").ontoggle=function(){
+  if(!this.open)return;
+  $("ward-balance").value=(wardAvailableCents(wardToday())/100).toFixed(2);
+  $("ward-daily").value=(wardState().daily/100).toFixed(2);
 };
-var wardDepositMode=false;
+$("ward-balance-form").onsubmit=async function(event){
+  event.preventDefault();
+  var cents=wardCents($("ward-balance"),0);
+  if(cents===null)return;
+  try{
+    await wardSave(function(state){
+      state.adjustment+=cents-wardBalanceCents(wardToday(),state);
+    });
+    toast("Saldo de Wardadito actualizado.");
+  }catch(error){toast(error.message)}
+};
+$("ward-daily-form").onsubmit=async function(event){
+  event.preventDefault();
+  var cents=wardCents($("ward-daily"),1);
+  if(cents===null)return;
+  try{
+    await wardSave(function(state){
+      if(state.daily===cents)return false;
+      var wasOpen=!!wardOpenPeriod(state),now=wardToday();
+      if(wasOpen)wardClosePeriod(state,now);
+      state.daily=cents;
+      if(wasOpen)wardStartPeriod(state,now);
+    });
+    toast("Monto diario actualizado.");
+  }catch(error){toast(error.message)}
+};
 function wardTransferLimit(account,deposit,now){
   return deposit?Math.max(0,Math.round(bal(account)*100)):wardAvailableCents(now);
 }
 function openWardTransfer(deposit){
   var account=wardBcpAccount();
-  if(!account)return;
+  if(!account||!wardReady())return;
   var cents=wardTransferLimit(account,deposit,wardToday());
   if(cents<1){
     toast("No hay saldo disponible.");
     return;
   }
   wardDepositMode=deposit;
+  wardTransferId=crypto.randomUUID();
   var input=$("ward-withdraw-amount");
-  input.max=(cents/100).toFixed(2);
+  input.max=(Math.min(cents,wardMaxCents)/100).toFixed(2);
   input.value="";
   $("ward-withdraw-title").textContent=deposit?"Guardar en Wardadito":"Retirar a BCP";
   $("ward-withdraw-all").textContent=deposit?"Guardar todo":"Retirar todo";
@@ -1804,52 +1921,42 @@ $("ward-withdraw-all").onclick=function(){
   input.value=input.max;
 };
 $("ward-withdraw-cancel").onclick=function(){$("ward-withdraw-dialog").close()};
-function recordWardTransfer(user,cents,deposit){
-  var now=wardToday(),account=wardBcpAccount();
-  if(!user||U!==user||!account||!Number.isSafeInteger(cents)||cents<1||cents>wardTransferLimit(account,deposit,now))return false;
-  var moves=wardTransfers();
-  moves.push({date:now,cents:deposit?-cents:cents,accountId:account.id,ts:Date.now()});
-  localStorage.setItem(wardTransferKey(),JSON.stringify(moves));
-  return true;
-}
 $("ward-withdraw-form").onsubmit=async function(event){
   event.preventDefault();
   var button=$("ward-withdraw-submit"),error=$("ward-withdraw-error");
   if(button.disabled)return;
-  var cents=Math.round($("ward-withdraw-amount").valueAsNumber*100),user=U,deposit=wardDepositMode,saved=false;
+  var cents=wardCents($("ward-withdraw-amount"),1),deposit=wardDepositMode,id=wardTransferId;
   button.disabled=true;
   error.textContent="";
   try{
-    var save=function(){return recordWardTransfer(user,cents,deposit)};
-    saved=navigator.locks?await navigator.locks.request(wardTransferKey(),save):save();
-    if(!saved)error.textContent="Revisa el saldo disponible y el monto.";
-  }catch(e){
-    error.textContent="No se pudo guardar el movimiento en este navegador.";
-  }finally{
-    button.disabled=false;
-  }
-  if(!saved)return;
-  $("ward-withdraw-dialog").close();
-  render();
-  if(curV==="ward")showWardadito();
-  toast(deposit?"Aporte a Wardadito registrado":"Retiro a BCP registrado");
+    await wardSave(function(state){
+      if(state.transfers.some(function(move){return move.id===id}))return false;
+      var now=wardToday(),account=wardBcpAccount();
+      if(cents===null||!account||cents>wardTransferLimit(account,deposit,now)){
+        throw new Error("Revisa el saldo disponible y el monto.");
+      }
+      state.transfers.push({id:id,date:now,cents:deposit?-cents:cents,accountId:account.id,ts:Date.now()});
+    });
+    $("ward-withdraw-dialog").close();
+    toast(deposit?"Aporte a Wardadito registrado":"Retiro a BCP registrado");
+  }catch(e){error.textContent=e.message}
+  finally{button.disabled=false}
 };
 var wardRenderedDate=wardToday();
 function refreshWardOnNewDay(){
   var now=wardToday();
   if(!U||now===wardRenderedDate)return;
   wardRenderedDate=now;
-  render();
-  if(curV==="ward")showWardadito();
+  wardRefreshViews();
 }
 document.addEventListener("visibilitychange",function(){
-  if(!document.hidden)refreshWardOnNewDay();
+  if(!document.hidden&&U)wardLoad(true);
 });
 setInterval(refreshWardOnNewDay,60000);
 function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan","ward"].forEach(function(x){$("v-"+x).hidden=x!==v});
   Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){var active=b.dataset.go===v;b.classList.toggle("on",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   $("screen-label").textContent={dash:"Resumen financiero",mov:"Movimientos",bank:"Bancos y efectivo",cat:"Categorías",prof:"Mi perfil",cred:"Créditos y deudas",serv:"Servicios",plan:"Mi plan",ward:"Wardadito BCP"}[v];
-  sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward")showWardadito();window.scrollTo(0,0)}
+  sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward"){wardMonthOffset=0;showWardadito();wardLoad(true)}window.scrollTo(0,0)}
 function fail(){toast("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}
 function up(t,rec,id){var q=id?sb.from(t).update(rec).eq("id",id):sb.from(t).insert(rec);return q.select().single().then(function(r){if(r.error)throw r.error;return r.data})}
 function rm(t,id){return sb.from(t).delete().eq("id",id).then(function(r){if(r.error)throw r.error})}
