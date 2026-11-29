@@ -349,7 +349,11 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #v-plan .row{gap:8px;grid-template-columns:40px minmax(0,1fr) auto auto}
 #v-plan .row > div{overflow-wrap:anywhere}
 #v-plan .row > .num,#v-plan .row > span:last-child{white-space:nowrap}
-#v-ward .ward-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+#v-ward .ward-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+#v-ward #ward-toggle-status{display:block;margin-top:5px}
+#v-ward .ward-date-editor{margin:6px 0;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.25)}
+#v-ward .ward-date-editor summary{width:fit-content;padding:8px 0;cursor:pointer}
+#v-ward #ward-form{margin:6px 0 8px}
 #list .ward-movement{background:color-mix(in srgb,#c99732 14%,var(--card));border-inline-start:3px solid #c99732;padding-inline:10px;border-radius:8px}
 #list .ward-movement .num,#list .ward-movement .chip{color:#875900}
 :root[data-theme=dark] #list .ward-movement .num,:root[data-theme=dark] #list .ward-movement .chip{color:#f3cc76}
@@ -445,18 +449,18 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
       <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
       <span class="mute" id="ward-days">S/ 1.00 al día</span>
       <span class="mute" id="ward-debit"></span>
-    </div>
-    <div class="card">
+      <details class="ward-date-editor" id="ward-date-editor">
+        <summary>Editar fecha</summary>
+        <form id="ward-form">
+          <label for="ward-start">Fecha del primer ahorro</label>
+          <input id="ward-start" type="date" required>
+          <button class="btn" type="submit">Guardar fecha</button>
+        </form>
+      </details>
       <button class="ward-toggle" id="ward-toggle" type="button" role="switch" aria-checked="false" aria-label="Descuento diario de Wardadito">
         <span><b>Descuento diario</b><span class="mute" id="ward-toggle-status"></span></span>
         <span class="sw" aria-hidden="true"></span>
       </button>
-      <form id="ward-form">
-        <label for="ward-start">Fecha del primer ahorro</label>
-        <input id="ward-start" type="date" required>
-        <button class="btn" type="submit">Guardar fecha</button>
-      </form>
-      <p class="mute plan-note">Calculado desde tu primer ahorro hasta hoy. La fecha se guarda en este dispositivo.</p>
     </div>
     <div class="card">
       <p class="sec">Calendario de ahorro</p>
@@ -1347,6 +1351,8 @@ $("ward-form").onsubmit=function(event){
   }
   render();
   showWardadito();
+  $("ward-date-editor").open=false;
+  $("ward-date-editor").querySelector("summary").focus();
   toast("Fecha guardada");
 };
 var wardRenderedDate=wardToday();
