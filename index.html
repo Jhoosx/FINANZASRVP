@@ -87,8 +87,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dsk{display:block}
 .brand{display:flex!important;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;padding:6px 8px 18px}
 .brand .coin{width:36px;height:36px;margin:0;font-size:.9rem}
-.nav{left:0;top:0;bottom:0;right:auto;width:236px;max-width:none;margin:0;border-radius:0;border-width:0 1px 0 0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:18px 12px;box-shadow:none}
-.nav button{display:flex;align-items:center;gap:12px;justify-content:flex-start;padding:12px 14px;font-size:.95rem;text-align:left}
+.nav{left:0;top:0;bottom:0;right:auto;width:236px;max-width:none;margin:0;border-radius:0;border-width:0 1px 0 0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:18px 12px;box-shadow:none;overflow-y:auto}
+.nav button{display:flex;align-items:center;gap:12px;justify-content:flex-start;flex-shrink:0;padding:12px 14px;font-size:.95rem;text-align:left}
 .nav button span{font-size:1.2rem}
 .wrap{max-width:none;margin:0 0 0 236px;padding:24px 32px 56px}
 .fab{display:none}
@@ -119,8 +119,6 @@ input[type=color]{padding:4px;height:46px}
 .bdg{font-size:.8rem;font-weight:600;color:var(--mute)}.bdg.r{color:var(--red)}.bdg.y{color:var(--gold)}.bdg.g{color:var(--grn)}
 .pay{border:0;background:var(--gold);color:var(--on);border-radius:99px;padding:8px 14px;font-weight:800}
 .btn.alt{background:var(--c2)!important;color:var(--ink)!important;border-color:var(--line)!important}
-.mhid,.nav button[data-go=cat]{display:none!important}
-@media(min-width:1000px){.mhid,.nav button[data-go=cat]{display:flex!important}}
 .sd{position:fixed;right:max(22px,calc(50% - 258px));bottom:calc(112px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:30}
 .sd .fab{position:static;width:50px;height:50px;font-size:1.7rem;transition:transform .2s}
 .sd.open .fab{transform:rotate(45deg)}
@@ -200,11 +198,14 @@ dialog{border:0}
 @media(max-width:560px){dialog{border-radius:26px 26px 0 0}}
 @media(max-width:999px){
 .nav{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:20px 20px 0 0;border:0;border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 28px rgba(40,10,60,.10);gap:0}
-.nav button{border-radius:12px;padding:4px 2px;font-size:.68rem;gap:3px;position:relative}
-.nav button.on{background:none;color:var(--gold)}
-.nav button.on::after{content:"";position:absolute;top:-9px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
-.nav button span{display:grid;place-items:center;height:24px}
-.sd{bottom:calc(82px + env(safe-area-inset-bottom,0px))}}
+.nav{z-index:20;gap:4px}
+.nav button{border-radius:12px;min-width:0;min-height:46px;padding:4px 0;font-size:.68rem;gap:2px;align-content:center}
+.nav button span{display:grid;place-items:center;height:20px}
+.nav button svg{width:20px;height:20px}
+.sd{bottom:calc(128px + env(safe-area-inset-bottom,0px))}}
+@media(min-width:640px) and (max-width:999px){
+.nav{grid-template-columns:repeat(8,minmax(0,1fr))}
+.sd{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
 @media(min-width:1000px){
 header{margin:-24px -32px 0;padding-left:32px;padding-right:32px}
 #v-dash>.hero,#v-dash>.qa{grid-column:1/-1}
@@ -299,7 +300,6 @@ dialog[open] .pml>*{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
 .qa button:nth-child(1){animation-delay:.35s}.qa button:nth-child(2){animation-delay:.4s}.qa button:nth-child(3){animation-delay:.45s}.qa button:nth-child(4){animation-delay:.5s}
 .qa button:nth-child(5){animation-delay:.55s}.qa button:nth-child(6){animation-delay:.6s}.qa button:nth-child(7){animation-delay:.65s}.qa button:nth-child(8){animation-delay:.7s}
 #app.in .nav{animation:navIn .6s .25s cubic-bezier(.2,.8,.2,1) both}
-.nav button.on::after{animation:grow .35s both}
 #toast:popover-open{animation:toastIn .35s cubic-bezier(.2,.8,.2,1)}
 .tot .tm.pbig{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25);font-size:1rem}
 @media(min-width:1000px){#v-dash>#d-plan{grid-column:1/-1}}
@@ -440,7 +440,6 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
   </section>
   <section id="v-bank" hidden>
     <div class="card"><p class="sec">Mis bancos</p><span class="mute">Bancos, tarjetas y efectivo</span><div id="blist"></div></div>
-    <div class="card"><button class="btn" type="button" data-go="ward">Ver Wardadito BCP</button></div>
   </section>
   <section id="v-ward" hidden>
     <div class="tot" style="margin:0 0 16px">
@@ -545,16 +544,16 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
   <button class="fab" id="add" aria-label="Agregar">+</button>
 </div>
 <div class="dsk" id="fabs"><button id="fi" style="background:#3FAE5E" aria-label="Nuevo ingreso">+</button><button id="fg" style="background:#E5473B" aria-label="Nuevo gasto">−</button></div>
-<nav class="nav">
+<nav class="nav" aria-label="Navegación principal">
   <div class="brand dsk"><img src="icons/icon-192.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">Mis Gastos</div>
-  <button data-go="dash" class="on"><span data-ic="home"></span>Inicio</button>
+  <button data-go="dash" class="on" aria-current="page"><span data-ic="home"></span>Inicio</button>
   <button data-go="mov"><span data-ic="list"></span>Movimientos</button>
   <button data-go="bank"><span data-ic="bank"></span>Bancos</button>
   <button data-go="cred"><span data-ic="card"></span>Crédito</button>
-  <button data-go="serv" class="mhid"><span data-ic="doc"></span>Servicios</button>
-  <button data-go="plan" class="mhid"><span data-ic="chart"></span>Mi plan</button>
-  <button data-go="ward" class="mhid"><span data-ic="bank"></span>Wardadito</button>
-  <button data-go="cat" class="mhid"><span data-ic="tag"></span>Categorías</button>
+  <button data-go="serv"><span data-ic="doc"></span>Servicios</button>
+  <button data-go="plan"><span data-ic="chart"></span>Mi plan</button>
+  <button data-go="ward"><span data-ic="ward"></span>Wardadito</button>
+  <button data-go="cat"><span data-ic="tag"></span>Categorías</button>
 </nav>
 </div>
 
@@ -1143,7 +1142,7 @@ $("sp").onclick=function(){
       if(lk)return up("gastos",{tipo:"ingreso",amount:m,cat:cn,note:"Pago "+c.nombre,date:today(),cuenta_id:c.cuenta},null).then(function(g2){S.mov.push(mapM(g2))})});
   }).then(function(){$("dp").close();render()}).catch(fail).then(function(){b.disabled=false});
 };
-var IC={home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>',card:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',up:'<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',down:'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',swap:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',filter:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'};
+var IC={ward:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12m3-9h-4.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>',card:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',up:'<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',down:'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',swap:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',filter:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'};
 function ic(p){return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
 [].forEach.call(document.querySelectorAll("[data-ic]"),function(e){e.innerHTML=ic(IC[e.dataset.ic])});
 var QA=[["gas","Gasto","up","var(--red)"],["ing","Ingreso","down","var(--grn)"],["atj","Atajo","zap"],["srv","Servicios","doc"],["cre","Crédito","card"],["pla","Mi plan","chart"],["cat","Categorías","tag"],["tra","Transferir","swap"]];
@@ -1368,7 +1367,7 @@ document.addEventListener("visibilitychange",function(){
 });
 setInterval(refreshWardOnNewDay,60000);
 function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan","ward"].forEach(function(x){$("v-"+x).hidden=x!==v});
-  Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){b.classList.toggle("on",b.dataset.go===v)});
+  Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){var active=b.dataset.go===v;b.classList.toggle("on",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward")showWardadito();window.scrollTo(0,0)}
 function fail(){toast("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}
 function up(t,rec,id){var q=id?sb.from(t).update(rec).eq("id",id):sb.from(t).insert(rec);return q.select().single().then(function(r){if(r.error)throw r.error;return r.data})}
