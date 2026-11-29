@@ -450,12 +450,6 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
       <span class="mute plan-note" id="pl-cycle-dates"></span>
       <div id="pl-cycle"></div>
     </div>
-    <details class="card plan-details">
-      <summary>Estimación de un mes típico</summary>
-      <p class="mute plan-note">Sueldos mensuales menos gastos habituales de los próximos 30 días, servicios y cuotas del mes.</p>
-      <div id="pl-mes"></div>
-      <div id="pl-breakdown"></div>
-    </details>
     <div class="card">
       <p class="sec">Sueldos</p>
       <div id="pl-sue"></div>
@@ -832,7 +826,23 @@ function ico(a){var b=brand(a);if(b)return '<span class="chip big bk">'+b[1]+'</
 function sbr(t){var n=nrm(t);return /sedapal/.test(n)?BR.sedapal:/pluz|enel/.test(n)?BR.pluz:/\bwin\b/.test(n)?BR.win:/entel/.test(n)?BR.entel:null}
 function sico(v){var b=sbr(v.nombre);return b?'<span class="chip big bk">'+b[1]+'</span>':'<span class="chip big" style="color:var(--gold)">'+esc(v.nombre.slice(0,2).toUpperCase())+'</span>'}
 function deuda(a){return a.limite>0?Math.max(0,Math.round((a.limite-bal(a))*100)/100):0}
-function eff(c){if(!c.cuenta)return c;var a=S.acc.filter(function(x){return x.id===c.cuenta})[0];if(!a||!(a.limite>0))return c;var o=Object.assign({},c);o.saldo=deuda(a);return o}
+function eff(c){
+  if(c.ct>0){
+    var remaining=Math.max(0,c.ct-c.cp),saldo=0;
+    if(remaining>0){
+      var cuota=c.cuota>0?c.cuota:c.total/c.ct;
+      saldo=c.saldo>0?c.saldo:Math.round(cuota*remaining*100)/100;
+    }
+    return Object.assign({},c,{saldo:saldo});
+  }
+  if(!c.cuenta)return c;
+  var a=S.acc.find(function(x){return x.id===c.cuenta});
+  return a&&a.limite>0?Object.assign({},c,{saldo:deuda(a)}):c;
+}
+function cardLinked(c,e){return !(c.ct>0)&&e!==c}
+function paymentAmount(c,e){
+  return cardLinked(c,e)||(c.ct>0&&c.ct-c.cp===1)||!(c.cuota>0)?e.saldo:Math.min(c.cuota,e.saldo);
+}
 function CR(){return S.cred.map(eff)}
 function tipoA(){var c=$("c-tip").value==="credito";$("c-limw").hidden=!c;$("c-sall").textContent=c?"Saldo disponible (S/)":"Saldo inicial (S/)"}
 $("c-tip").onchange=tipoA;
@@ -1003,30 +1013,20 @@ function payCycle(t){
 function plan(t,next){var pds=dstr(next);
   var hab=S.hab.reduce(function(s,h){return s+h.monto*occ(h,t,next)},0);
   var srv=S.serv.filter(function(v){return dueOf(v)<pds}).reduce(function(s,v){return s+v.monto},0);
-  var cuo=S.cred.reduce(function(s,c){var e=eff(c);if(!(e.saldo>0&&c.prox&&c.prox<pds))return s;return s+(e!==c?e.saldo:(c.cuota>0?Math.min(c.cuota,c.saldo):c.saldo))},0);
+  var cuo=S.cred.reduce(function(s,c){var e=eff(c);if(!(e.saldo>0&&c.prox&&c.prox<pds))return s;return s+paymentAmount(c,e)},0);
   var mon=S.acc.filter(function(a){return a.tipo!=="credito"}).reduce(function(s,a){return s+bal(a)},0);
   return{hab:hab,srv:srv,cuo:cuo,mon:mon,left:mon-hab-srv-cuo}}
 function renderPlan(){
-  var t=t0(),e=new Date(t.getTime()+30*864e5);
+  var t=t0();
   var cycle=payCycle(t),P=plan(t,cycle.next);
   var end=new Date(cycle.next.getFullYear(),cycle.next.getMonth(),cycle.next.getDate()-1);
   var cycleHab=S.hab.reduce(function(sum,h){return sum+h.monto*occ(h,cycle.start,cycle.next)},0);
-  var tH=S.hab.reduce(function(s,h){return s+h.monto*occ(h,t,e)},0);
-  var inc=S.sue.reduce(function(s,u){return s+u.monto},0);
-  var srvM=S.serv.reduce(function(s,v){return s+v.monto},0);
-  var cuoM=S.cred.filter(function(c){return c.saldo>0&&c.cuota>0}).reduce(function(s,c){return s+c.cuota},0);
-  var expenses=tH+srvM+cuoM,sob=inc-expenses;
   var ln=function(label,amount,color){
     return '<div class="ln2"><span>'+label+'</span><b class="num '+(color||"")+'">'+money(amount)+'</b></div>';
   };
   var result=function(amount){
     return ln(amount<0?"Te faltarían":"Te quedarían",Math.abs(amount),amount<0?"r":"g");
   };
-  $("pl-mes").innerHTML=(S.sue.length?ln("Sueldos",inc,"g"):"")
-    +ln("Gastos previstos",expenses)
-    +(S.sue.length?result(sob):'<span class="mute plan-note">Agrega un sueldo para ver cuánto te quedaría.</span>');
-  $("pl-breakdown").innerHTML=ln("Gastos habituales",tH)+ln("Servicios",srvM)+ln("Cuotas de crédito",cuoM);
-
   var fd=fmtD(dstr(cycle.next));
   $("pl-cycle-dates").textContent="Del "+fmtD(dstr(cycle.start))+" al "+fmtD(dstr(end))+(S.sue.length?"":" · Fechas estimadas");
   $("pl-cycle").innerHTML=ln("Gastos habituales del ciclo",cycleHab)
@@ -1079,18 +1079,22 @@ $("sr").onclick=function(){
   var b=$("sr");b.disabled=true;
   up("creditos",rec,eR).then(function(d){var x=mapR(d);S.cred=eR?S.cred.map(function(e){return e.id===eR?x:e}):S.cred.concat(x);$("dr").close();render()}).catch(fail).then(function(){b.disabled=false});
 };
-function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;eP=id;
-  $("dpt").textContent="Pagar cuota · "+c.nombre;$("p-mon").value=eff(c)!==c?eff(c).saldo:(c.cuota||c.saldo);
+function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;var current=eff(c);if(!(current.saldo>0))return;eP=id;
+  $("dpt").textContent="Pagar cuota · "+c.nombre;$("p-mon").value=paymentAmount(c,current);
   $("p-acc").innerHTML='<option value="">No registrar en mis cuentas</option>'+S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+'</option>'}).join("");
   var la="";try{la=localStorage.getItem("gastos_lastacc")||""}catch(e){}
   $("p-acc").value=S.acc.some(function(a){return a.id===la})?la:(S.acc[0]?S.acc[0].id:"");$("dp").showModal()}
 $("pc").onclick=function(){$("dp").close()};
 $("sp").onclick=function(){
-  var c=S.cred.filter(function(x){return x.id===eP})[0];if(!c)return;
+  var c=S.cred.filter(function(x){return x.id===eP})[0];if(!c||$("sp").disabled)return;
   var m=parseFloat($("p-mon").value);if(!(m>0)){$("p-mon").focus();return}
-  var acc=$("p-acc").value,ce=eff(c),lk=ce!==c,cn=lk?"Pago de tarjeta":"Crédito";
+  var acc=$("p-acc").value,ce=eff(c),lk=cardLinked(c,ce),cn=lk?"Pago de tarjeta":"Crédito";
   var ns=Math.max(0,Math.round((ce.saldo-m)*100)/100);
-  var rec={saldo:lk?c.saldo:ns,cuotas_pagadas:c.cp+1,proximo_pago:ns>0&&c.prox?addPer(c.prox,c.frec):null};
+  if(!(ce.saldo>0))return;
+  var paid=c.ct>0?Math.min(c.ct,c.cp+1):c.cp+1;
+  if(c.ct>0&&ns===0)paid=c.ct;
+  if(c.ct>0&&ns>0&&paid===c.ct)paid=c.ct-1;
+  var rec={saldo:lk?c.saldo:ns,cuotas_pagadas:paid,proximo_pago:ns>0&&c.prox?addPer(c.prox,c.frec):null};
   var b=$("sp");b.disabled=true;
   var pre=acc&&!S.cats.some(function(x){return x.nombre===cn})?up("categorias",{nombre:cn,emoji:"💳",color:"#E5566B",tipo:"gasto"},null).then(function(d){S.cats.push(d);applyCats()}):Promise.resolve();
   pre.then(function(){return up("creditos",rec,c.id)}).then(function(d){
