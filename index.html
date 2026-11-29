@@ -169,7 +169,7 @@ input[type=color]{padding:4px;height:46px}
 .acard .btn{height:52px;margin-top:16px;font-size:1rem;border-radius:14px;box-shadow:0 10px 24px color-mix(in srgb,var(--gold) 30%,transparent)}
 .sec2{margin-top:18px;text-align:center;font-size:.78rem;color:var(--mute)}
 /* ===== Estilo nuevo: billetera digital ===== */
-#auth{--bg:#0B0B0D;--card:#151518;--c2:#1C1C20;--line:#26262B;--ink:#F4F4F5;--mute:#8E8E97;--gold:#E8B86A;--grn:#41D98A;--red:#F2634F;--on:#1A1308;color:var(--ink)}
+:root:not([data-login-theme]) #auth{--bg:#0B0B0D;--card:#151518;--c2:#1C1C20;--line:#26262B;--ink:#F4F4F5;--mute:#8E8E97;--gold:#E8B86A;--grn:#41D98A;--red:#F2634F;--on:#1A1308;color:var(--ink)}
 header{position:relative;margin:-18px -16px 0;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 68px;background:linear-gradient(140deg,#8E2DA8 0%,#5A1475 100%);color:#fff;border-radius:0 0 28px 28px}
 :root[data-theme=dark] header{background:linear-gradient(140deg,#4B1763 0%,#25102F 100%)}
 header h1{font-size:1.2rem;color:#fff;letter-spacing:-.01em}
@@ -487,12 +487,15 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #app .nav button.on{background:var(--gc);color:var(--gold)}
 dialog{border:1px solid var(--line);box-shadow:0 24px 72px #09132050}
 dialog h2{letter-spacing:-.035em}
-#auth{
+#auth{color:var(--ink);justify-items:center;align-items:center;padding:24px}
+:root:not([data-login-theme]) #auth{
   color-scheme:dark;
   --card:#141e2d;--c2:#1b2839;--line:#33455a;--ink:#f3f7fb;--mute:#a3b2c6;
   --gold:#7ce5bd;--grn:#7ce5bd;--red:#ff9099;--on:#102820;
   background:radial-gradient(ellipse at 24% 10%,#22514e 0,transparent 52%),#101c2d!important;
-  justify-items:center;align-items:center;padding:24px;
+}
+:root[data-login-theme] #auth{
+  background:radial-gradient(ellipse at 24% 10%,color-mix(in srgb,var(--gold) 23%,var(--bg)) 0,transparent 52%),var(--bg)!important;
 }
 #auth::before,#auth::after,#auth .pts,#auth .bgv,#auth .btn::before{display:none}
 #auth .acard{
@@ -1072,16 +1075,32 @@ var HID=false;try{HID=localStorage.getItem("gastos_hide")==="1"}catch(e){}
 var money=function(n){if(HID)return "S/ ••••";return "S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})};
 var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 var THEMES={light:["light","#EDF2F6"],dark:["dark","#0D1420"],violet:["dark","#151221"],sand:["light","#F6EFE5"],luffy:["dark","#101A2D"]};
-function theme(t){
+var loginThemeChosen=false;
+function theme(t,choose){
   if(!Object.hasOwn(THEMES,t))t="light";
   var root=document.documentElement;
   root.dataset.theme=THEMES[t][0];
   root.dataset.palette=t;
-  try{localStorage.setItem("gastos_theme2",t)}catch(e){}
+  if(choose){
+    loginThemeChosen=true;
+    try{
+      localStorage.setItem("gastos_theme2",t);
+      localStorage.setItem("gastos_login_theme_chosen","1");
+    }catch(e){}
+  }
+  root.toggleAttribute("data-login-theme",loginThemeChosen);
   document.querySelector('meta[name=theme-color]').content=THEMES[t][1];
   $("theme-options").querySelector('input[value="'+t+'"]').checked=true;
 }
-var th="light";try{th=localStorage.getItem("gastos_theme2")||"light"}catch(e){}
+var th="light";
+try{
+  var previousTheme=localStorage.getItem("gastos_theme2");
+  if(Object.hasOwn(THEMES,previousTheme)){
+    th=previousTheme;
+    // Older builds wrote "light" on every first visit, even without a selection.
+    loginThemeChosen=th!=="light"||localStorage.getItem("gastos_login_theme_chosen")==="1";
+  }
+}catch(e){}
 /* ---- cuentas (Supabase) ---- */
 var sb=null;try{sb=supabase.createClient(window.SB_URL,window.SB_KEY)}catch(e){}
 function setMode(m){
@@ -1163,7 +1182,12 @@ $("theme").onclick=function(){
   $("theme-dialog").showModal();
   $("theme-options").querySelector(":checked").focus();
 };
-$("theme-options").onchange=function(event){theme(event.target.value)};
+$("theme-options").onchange=function(event){theme(event.target.value,true)};
+$("theme-options").addEventListener("click",function(event){
+  if(!loginThemeChosen&&event.target.matches('input[name="app-theme"]:checked')){
+    theme(event.target.value,true);
+  }
+});
 function eyeUI(){$("eye").innerHTML=HID?EYEOFF:EYE;$("eye").setAttribute("aria-label",HID?"Mostrar montos":"Ocultar montos");syncSw()}
 $("eye").onclick=function(){HID=!HID;try{localStorage.setItem("gastos_hide",HID?"1":"0")}catch(e){}eyeUI();render()};
 function inM(m){return m.date.slice(0,7)===cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0")}
