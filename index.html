@@ -497,6 +497,20 @@ dialog h2{letter-spacing:-.035em}
 .theme-option:has(input:checked){border-color:var(--gold);background:var(--gc)}
 .theme-option input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--gold)}
 .theme-preview{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--preview-bg) 50%,var(--preview-accent) 50%)}
+#mischat[open]{display:grid;gap:12px;max-height:90vh;max-height:90dvh;overflow:auto}
+.mischat-head,.mischat-send,.mischat-shortcuts{display:flex;align-items:center;gap:8px}
+.mischat-head{justify-content:space-between}
+.mischat-head h2{margin:0;font-size:1.1rem}
+#mischat button{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--c2)}
+.mischat-log{display:grid;align-content:start;gap:8px;min-height:84px;height:min(180px,23dvh);overflow:auto;padding:4px}
+.mischat-log p{width:fit-content;max-width:94%;margin:0;padding:8px 11px;border-radius:12px;background:var(--c2);white-space:pre-wrap;overflow-wrap:anywhere}
+.mischat-log p.mine{justify-self:end;background:var(--gc)}
+.mischat-send input{flex:1;min-width:0}
+.mischat-shortcuts{flex-wrap:wrap}
+#mischat-review{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+#mischat-review[hidden]{display:none}
+#mischat-review .acts{margin:0}
+#mischat-summary{margin:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -537,7 +551,7 @@ dialog h2{letter-spacing:-.035em}
 <div class="wrap">
   <header>
     <div><h1 id="hi"></h1><span class="mute" id="screen-label">Resumen financiero</span></div>
-    <div class="hb"><button class="rb" id="eye" aria-label="Ocultar montos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="theme" type="button" aria-label="Elegir tema" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><button class="rb gold" id="prof" aria-label="Perfil">👤</button></div>
+    <div class="hb"><button class="rb" id="eye" aria-label="Ocultar montos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="mischat-open" type="button" aria-label="Abrir chat" title="Chat" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a7 7 0 0 1-7 7H9l-4 3v-5a7 7 0 0 1 5-12h4a7 7 0 0 1 7 7Z"/><path d="M9 10h8M9 13h5"/></svg></button><button class="rb" id="theme" type="button" aria-label="Elegir tema" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button><button class="rb gold" id="prof" aria-label="Perfil">👤</button></div>
   </header>
   <section id="v-dash">
     <div class="hero" id="hero"></div>
@@ -796,6 +810,32 @@ dialog h2{letter-spacing:-.035em}
   <div class="acts"><button id="tcn">Cancelar</button><button class="pri" id="tsv">Transferir</button></div>
 </dialog>
 <dialog id="dd"><div id="dd-b"></div></dialog>
+<dialog id="mischat" aria-labelledby="mischat-title">
+  <div class="mischat-head">
+    <h2 id="mischat-title">Chat de Mis Gastos</h2>
+    <button id="mischat-close" type="button" aria-label="Cerrar chat">✕</button>
+  </div>
+  <div id="mischat-log" class="mischat-log" role="log" aria-label="Conversación" tabindex="0"></div>
+  <div class="mischat-shortcuts">
+    <button id="mischat-bal" type="button">Ver saldos</button>
+    <button id="mischat-exp" type="button">Registrar gasto</button>
+  </div>
+  <form id="mischat-send" class="mischat-send">
+    <input id="mischat-input" aria-label="Mensaje" placeholder="Ej. Gasté 12 en almuerzo" maxlength="180" autocomplete="off" enterkeyhint="send">
+    <button type="submit" class="pri">Enviar</button>
+  </form>
+  <form id="mischat-review" hidden>
+    <strong>Revisa el gasto</strong>
+    <p id="mischat-summary"></p>
+    <div id="mischat-status" role="status"></div>
+    <label>Cuenta <select id="mischat-account" required></select></label>
+    <label>Categoría <select id="mischat-cat" required></select></label>
+    <div class="acts">
+      <button id="mischat-cancel" type="button">Cancelar</button>
+      <button id="mischat-confirm" type="submit" class="pri">Confirmar gasto</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="theme-dialog" aria-labelledby="theme-title">
   <h2 id="theme-title">Temas de la app</h2>
   <fieldset id="theme-options" class="theme-options" aria-labelledby="theme-title">
@@ -1747,6 +1787,135 @@ document.addEventListener("click",function(ev){
   else if(d.ae){var a=S.acc.filter(function(x){return x.id==d.ae})[0];if(a)openA(a)}
   else if(d.ad){askD("¿Eliminar esta cuenta? Sus movimientos quedarán sin cuenta.",function(){rm("cuentas",d.ad).then(function(){S.acc=S.acc.filter(function(x){return x.id!=d.ad});S.mov.forEach(function(x){if(x.cuenta==d.ad)x.cuenta=null});render()}).catch(fail)})}
 });
+var chatDraft=null,chatBusy=false;
+function chatSay(message, mine){
+  var log=$("mischat-log"), line=document.createElement("p");
+  line.textContent=message;
+  if(mine)line.className="mine";
+  log.appendChild(line);
+  log.scrollTop=log.scrollHeight;
+}
+function chatNormalize(message){
+  return message.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+}
+function chatExpense(message){
+  var match=message.match(/^(?:registrar?\s+(?:un\s+)?gasto|gasté|gaste|gasto)\s+(?:s\/\s*)?(\d+(?:[.,]\d{1,2})?)(?:\s+sol(?:es)?)?(?:\s+(?:en\s+)?(.+))?$/i);
+  if(!match)return null;
+  var amount=Number(match[1].replace(",","."));
+  if(amount<=0||!Number.isSafeInteger(Math.round(amount*100)))return null;
+  return {tipo:"gasto",amount:amount,note:(match[2]||"").trim(),date:today()};
+}
+function chatClearDraft(){
+  chatDraft=null;
+  $("mischat-review").hidden=true;
+  $("mischat-status").textContent="";
+}
+function chatOptions(select, entries, placeholder){
+  select.replaceChildren(new Option(placeholder,""));
+  entries.forEach(function(entry){select.add(new Option(entry[0],entry[1]))});
+  select.value="";
+}
+function chatHandle(message){
+  if(chatBusy||!U)return;
+  chatSay(message,true);
+  var command=chatNormalize(message);
+  if(/\b(?:saldos?|wardadito)\b/.test(command)&&!/^(?:gast|registra)/.test(command)){
+    var accountQuery=command.match(/\bsaldo\s+(?:(?:de|del|en)\s+)?(.+?)[.?!]*$/);
+    var wantsWard=/\bwardadito\b/.test(command);
+    var query=accountQuery?accountQuery[1].trim():"";
+    var accounts=wantsWard?[]:S.acc.filter(function(account){
+      return !query||chatNormalize(account.nombre).includes(query);
+    });
+    var lines=accounts.map(function(account){
+      return account.nombre+(account.tipo==="credito"?" (disponible)":"")+" · "+money(bal(account));
+    });
+    if(wantsWard||!query)lines.push("Wardadito BCP · "+money(wardAvailableCents(wardToday())/100));
+    chatSay(lines.join("\n")||"No encontré esa cuenta. Toca «Ver saldos» para listar tus cuentas.");
+    return;
+  }
+  if(/^(?:cancelar|cancela)$/.test(command)&&chatDraft){
+    $("mischat-cancel").click();
+    return;
+  }
+  var expense=chatExpense(message);
+  if(!expense){
+    chatSay("Prueba «saldos», «saldo de BCP» o «gasté 12,50 en almuerzo».");
+    return;
+  }
+  if(chatDraft){
+    chatSay("Confirma o cancela el gasto pendiente antes de registrar otro.");
+    return;
+  }
+  var categories=S.cats.filter(function(category){return category.tipo==="gasto"&&!isTr({cat:category.nombre})});
+  if(!categories.length){chatSay("Crea una categoría de gasto en la web para continuar.");return}
+  chatDraft=expense;
+  chatOptions($("mischat-account"),S.acc.map(function(account){
+    return [account.nombre,account.id];
+  }).concat([["Sin cuenta","none"]]),"Elige una cuenta");
+  if(!S.acc.length)$("mischat-account").value="none";
+  chatOptions($("mischat-cat"),categories.map(function(category){
+    return [category.nombre,category.nombre];
+  }),"Elige una categoría");
+  $("mischat-summary").textContent=money(expense.amount)+(expense.note?" · "+expense.note:"")+" · "+expense.date;
+  $("mischat-review").hidden=false;
+  chatSay("Elige la cuenta y la categoría. Luego toca «Confirmar gasto».");
+  $("mischat-account").focus();
+}
+$("mischat-open").onclick=function(){
+  if(!U||chatBusy)return;
+  chatClearDraft();
+  $("mischat-log").replaceChildren();
+  $("mischat-input").value="";
+  chatSay("Consulta tus saldos o registra un gasto. Prueba «gasté 12 en almuerzo».");
+  $("mischat").showModal();
+};
+$("mischat-close").onclick=function(){if(!chatBusy)$("mischat").close()};
+$("mischat").addEventListener("cancel",function(event){if(chatBusy)event.preventDefault()});
+$("mischat-bal").onclick=function(){chatHandle("Saldos")};
+$("mischat-exp").onclick=function(){
+  if(chatBusy)return;
+  chatSay("Escribe el monto y el detalle. Por ejemplo, «gasté 12,50 en almuerzo».");
+  $("mischat-input").focus();
+};
+$("mischat-send").onsubmit=function(event){
+  event.preventDefault();
+  var input=$("mischat-input"), message=input.value.trim();
+  if(!message||chatBusy)return;
+  input.value="";
+  chatHandle(message);
+};
+$("mischat-cancel").onclick=function(){
+  if(chatBusy||!chatDraft)return;
+  chatClearDraft();
+  chatSay("Gasto cancelado.");
+  $("mischat-input").focus();
+};
+$("mischat-review").onsubmit=async function(event){
+  event.preventDefault();
+  if(!chatDraft||chatBusy||!U)return;
+  var account=$("mischat-account").value, category=$("mischat-cat").value;
+  var record=Object.assign({},chatDraft,{cat:category,cuenta_id:account==="none"?null:account});
+  var owner=U, saved;
+  chatBusy=true;
+  $("mischat-confirm").disabled=true;
+  $("mischat-status").textContent="Guardando…";
+  try{
+    saved=await up("gastos",record,null);
+  }catch(error){
+    $("mischat-status").textContent="No se confirmó el guardado. Revisa Movimientos antes de volver a intentar.";
+  }finally{
+    chatBusy=false;
+    $("mischat-confirm").disabled=false;
+  }
+  if(!saved||owner!==U)return;
+  S.mov=S.mov.concat(mapM(saved));
+  cur=new Date(record.date+"T00:00:00");
+  cur.setDate(1);
+  chatClearDraft();
+  chatSay("Gasto guardado · "+money(record.amount)+" · "+(record.cuenta_id?accName(record.cuenta_id):"Sin cuenta"));
+  $("mischat-input").focus();
+  render();
+};
 theme(th);eyeUI();
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&U)autoPay()});
 var _sm=HTMLDialogElement.prototype.showModal;
