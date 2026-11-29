@@ -259,15 +259,18 @@ button:not(.pe):not(.fab):not(.qi):active:not(:disabled){transform:scale(.96)}
   background:radial-gradient(ellipse at 45% 54%,color-mix(in srgb,var(--gold) 23%,var(--card)),transparent 68%),var(--bg)
 }
 #p-photo-view[open]{display:grid;grid-template-rows:auto 1fr;animation:fade .2s ease}
-#p-photo-view-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #p-photo-view-title{margin:0;font-size:1.1rem}
-#p-photo-close{min-height:44px;color:inherit}
 #p-photo-stage{display:grid;place-items:center;min-height:0;padding:14px 0 36px}
-#p-photo-portrait{position:relative;width:min(74vw,48dvh,350px);aspect-ratio:1}
-#p-photo-image,#p-photo-placeholder{
-  width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--gold);box-shadow:0 20px 55px #0004
+#p-photo-portrait{position:relative;max-width:100%}
+#p-photo-image,#p-photo-placeholder{border:2px solid var(--gold);box-shadow:0 20px 55px #0004}
+#p-photo-image{
+  display:block;width:auto;height:auto;max-width:min(100%,85vw,500px);max-height:65dvh;
+  object-fit:contain;border-radius:16px;box-sizing:border-box
 }
-#p-photo-placeholder{display:grid;place-items:center;background:var(--card);font-size:clamp(3rem,16vw,6rem)}
+#p-photo-placeholder{
+  display:grid;place-items:center;width:min(74vw,48dvh,350px);aspect-ratio:1;border-radius:50%;
+  background:var(--card);font-size:clamp(3rem,16vw,6rem)
+}
 #p-photo-edit{
   position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:7px;min-height:44px;
   padding:0 15px;border:2px solid var(--bg);border-radius:999px;background:var(--gold);
@@ -995,10 +998,7 @@ dialog h2{letter-spacing:-.035em}
   <form method="dialog"><button class="btn2" type="submit">Cancelar</button></form>
 </dialog>
 <dialog id="p-photo-view" aria-labelledby="p-photo-view-title">
-  <div id="p-photo-view-header">
-    <h2 id="p-photo-view-title">Foto de perfil</h2>
-    <form method="dialog"><button class="btn2" id="p-photo-close" type="submit" autofocus>Cerrar</button></form>
-  </div>
+  <h2 id="p-photo-view-title" tabindex="-1" autofocus>Foto de perfil</h2>
   <div id="p-photo-stage">
     <div id="p-photo-portrait">
       <img id="p-photo-image" alt="Foto de perfil" hidden>
@@ -1227,6 +1227,9 @@ $("p-photo-open").onclick=function(){
 $("p-photo-view").addEventListener("close",function(){
   if(!this.open)$("p-photo-image").removeAttribute("src");
 });
+$("p-photo-view").addEventListener("click",function(event){
+  if(!event.target.closest("#p-photo-image,#p-photo-placeholder,#p-photo-edit"))this.close();
+});
 $("p-photo-edit").onclick=function(){
   if(currentProfilePhoto())$("p-photo-menu").showModal();
   else $("p-photo-change").click();
@@ -1265,10 +1268,14 @@ $("p-foto").onchange=function(){
     image.onerror=function(){finish("")};
     image.onload=function(){
       try{
-        var canvas=document.createElement("canvas"),size=Math.min(image.width,image.height);
-        canvas.width=canvas.height=256;
-        canvas.getContext("2d").drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,256,256);
-        finish(canvas.toDataURL("image/jpeg",0.8));
+        var canvas=document.createElement("canvas");
+        var scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+        canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+        canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+        var context=canvas.getContext("2d");
+        context.imageSmoothingQuality="high";
+        context.drawImage(image,0,0,canvas.width,canvas.height);
+        finish(canvas.toDataURL("image/webp",0.95));
       }catch(error){finish("")}
     };
     image.src=reader.result;
