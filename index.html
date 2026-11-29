@@ -508,6 +508,68 @@ dialog h2{letter-spacing:-.035em}
 :root[data-palette="luffy"] #app #v-ward .tot .btn{
   background:var(--gold)!important;color:var(--on)!important;border-color:var(--gold)!important;
 }
+
+/* Retrato animado del tema Luffy. */
+.luffy-portrait{display:none}
+:root[data-palette="luffy"] #app .hero{
+  --portrait-size:clamp(64px,15vw,104px);
+}
+:root[data-palette="luffy"] #app .hero :is(.hl,.hv){
+  padding-inline-end:calc(var(--portrait-size) + 8px);
+}
+:root[data-palette="luffy"] .luffy-portrait{
+  display:block;position:absolute;inset-inline-end:clamp(12px,3vw,28px);top:10px;
+  width:var(--portrait-size);aspect-ratio:1;pointer-events:none;
+  filter:drop-shadow(0 4px 7px #25102765);
+  animation:luffy-sway 4s ease-in-out infinite;
+}
+.luffy-portrait span{position:absolute;display:block}
+.luffy-hair{
+  inset:29% 13% 17%;background:#242133;
+  clip-path:polygon(0 14%,19% 5%,40% 12%,67% 0,92% 14%,100% 54%,88% 43%,97% 76%,83% 67%,86% 92%,70% 100%,29% 100%,12% 86%,16% 65%,1% 75%,9% 46%);
+}
+.luffy-face{
+  inset:36% 23% 18%;border-radius:40% 40% 47% 47%;
+  background:#ffc48d;border:2px solid #242133;
+}
+.luffy-fringe{
+  inset:32% 21% 42%;background:#242133;
+  clip-path:polygon(0 0,100% 0,98% 81%,78% 48%,64% 75%,55% 47%,36% 90%,39% 49%,15% 77%,19% 49%,0 100%);
+}
+.luffy-hat{
+  inset:8% 24% auto;height:32%;border:2px solid #493022;border-radius:54% 54% 17% 17%;
+  background:linear-gradient(to bottom,#ffe38a 0 61%,#cc3f41 61% 88%,#edac54 88%);
+  transform:rotate(-8deg);
+}
+.luffy-brim{
+  inset:32% 4% auto;height:12%;border:2px solid #493022;border-radius:50%;
+  background:#ffd479;transform:rotate(-8deg);
+}
+.luffy-eyes{
+  left:35%;top:51%;width:6%;height:9%;border-radius:50%;
+  background:#242133;box-shadow:calc(var(--portrait-size) * .23) 0 #242133;
+  animation:luffy-blink 5s linear infinite;
+}
+.luffy-smile{
+  inset:62% 35% auto;height:13%;border:2px solid #432939;border-radius:25% 25% 65% 65%;
+  background:linear-gradient(#fff8e9 0 44%,#b44a53 44%);
+}
+.luffy-scar{
+  top:61%;left:63%;width:9%;height:5%;border-bottom:1px solid #8d4b49;
+  border-radius:50%;transform:rotate(-15deg);
+}
+.luffy-scar::after{content:"";position:absolute;left:46%;top:9%;height:105%;border-left:1px solid #8d4b49}
+@keyframes luffy-sway{
+  0%,100%{transform:translateY(0) rotate(-3deg)}
+  50%{transform:translateY(-4px) rotate(3deg)}
+}
+@keyframes luffy-blink{
+  0%,45%,49%,100%{transform:scaleY(1)}
+  47%{transform:scaleY(.12)}
+}
+@media(prefers-reduced-motion:reduce){
+  .luffy-portrait,.luffy-eyes{animation:none!important}
+}
 .theme-preview.luffy{background:linear-gradient(135deg,#19263e 34%,#ffd479 34% 65%,#a52e39 65%)}
 #theme svg{width:21px;height:21px}
 #theme-dialog h2{margin:0 0 14px}
@@ -1031,7 +1093,7 @@ function render(){
   var tot=S.acc.length?'<div class="tot"><span class="mute">💰 Total disponible</span><div class="num tv">'+money(tb)+'</div>'+(sb2?'<div class="sbar">'+sb2+'</div>':'')+'<div class="tm"><span>'+nb+' cuenta'+(nb===1?'':'s')+'</span>'+'</div></div>':"";
   $("accs").innerHTML=(S.acc.length?S.acc.map(function(a){return acc(a,0)}).join(""):none);
   var mname=cur.toLocaleDateString("es-PE",{month:"long"});
-  $("hero").innerHTML='<span class="hl">Saldo disponible</span><div class="num hv" id="hv"></div><div class="hs"><span><small class="mute">Ingresos · '+mname+'</small><b class="num g">'+money(inc)+'</b></span><span><small class="mute">Gastos · '+mname+'</small><b class="num r">'+money(exp)+'</b></span></div>';
+  $("hero").innerHTML='<span class="hl">Saldo disponible</span><div class="num hv" id="hv"></div><div class="luffy-portrait" aria-hidden="true"><span class="luffy-hair"></span><span class="luffy-face"></span><span class="luffy-fringe"></span><span class="luffy-hat"></span><span class="luffy-brim"></span><span class="luffy-eyes"></span><span class="luffy-smile"></span><span class="luffy-scar"></span></div><div class="hs"><span><small class="mute">Ingresos · '+mname+'</small><b class="num g">'+money(inc)+'</b></span><span><small class="mute">Gastos · '+mname+'</small><b class="num r">'+money(exp)+'</b></span></div>';
   HB=tb;countUp($("hv"),tb);
   $("blist").innerHTML=(S.acc.length?S.acc.map(function(a){return acc(a,1)}).join(""):none)+tot+'<button class="btn" data-newacc="1">+ Agregar cuenta</button>';
   var by={};l.forEach(function(m){if(m.tipo==="gasto"&&!isTr(m))by[m.cat]=(by[m.cat]||0)+m.amount});
