@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "app.vercel.finanzasravp.twa",
-        "sha256_cert_fingerprints": ["3E:13:41:5E:DA:48:FB:EF:A6:F4:A9:CF:B4:30:F4:FA:F2:E7:05:93:C2:F7:00:46:5F:57:FB:3B:A1:2E:0F:68"]
+        "package_name": "app.vercel.jhoosxgastos.twa",
+        "sha256_cert_fingerprints": ["00:10:18:26:F1:4E:C7:34:5A:07:02:1A:5E:85:B7:E1:90:BC:F5:53:D9:1B:ED:29:28:4F:99:AF:60:D3:DC:9B"]
       }
     }]
