@@ -826,22 +826,15 @@ function ico(a){var b=brand(a);if(b)return '<span class="chip big bk">'+b[1]+'</
 function sbr(t){var n=nrm(t);return /sedapal/.test(n)?BR.sedapal:/pluz|enel/.test(n)?BR.pluz:/\bwin\b/.test(n)?BR.win:/entel/.test(n)?BR.entel:null}
 function sico(v){var b=sbr(v.nombre);return b?'<span class="chip big bk">'+b[1]+'</span>':'<span class="chip big" style="color:var(--gold)">'+esc(v.nombre.slice(0,2).toUpperCase())+'</span>'}
 function deuda(a){return a.limite>0?Math.max(0,Math.round((a.limite-bal(a))*100)/100):0}
-function eff(c){
-  if(c.ct>0){
-    var remaining=Math.max(0,c.ct-c.cp),saldo=0;
-    if(remaining>0){
-      var cuota=c.cuota>0?c.cuota:c.total/c.ct;
-      saldo=c.saldo>0?c.saldo:Math.round(cuota*remaining*100)/100;
-    }
-    return Object.assign({},c,{saldo:saldo});
-  }
-  if(!c.cuenta)return c;
-  var a=S.acc.find(function(x){return x.id===c.cuenta});
-  return a&&a.limite>0?Object.assign({},c,{saldo:deuda(a)}):c;
+function creditAccountBalance(c){if(!c.cuenta)return c;var a=S.acc.filter(function(x){return x.id===c.cuenta})[0];if(!a||!(a.limite>0))return c;var o=Object.assign({},c);o.saldo=deuda(a);return o}
+function missingYapeBalance(c,e){
+  return /^yape credito$/.test(nrm(c.nombre).trim().replace(/\s+/g," "))&&c.cp===2&&c.ct===3&&!(e.saldo>0);
 }
-function cardLinked(c,e){return !(c.ct>0)&&e!==c}
-function paymentAmount(c,e){
-  return cardLinked(c,e)||(c.ct>0&&c.ct-c.cp===1)||!(c.cuota>0)?e.saldo:Math.min(c.cuota,e.saldo);
+function eff(c){
+  var e=creditAccountBalance(c);
+  if(!missingYapeBalance(c,e))return e;
+  var saldo=c.saldo>0?c.saldo:(c.cuota>0?c.cuota:Math.round(c.total/3*100)/100);
+  return Object.assign({},c,{saldo:saldo});
 }
 function CR(){return S.cred.map(eff)}
 function tipoA(){var c=$("c-tip").value==="credito";$("c-limw").hidden=!c;$("c-sall").textContent=c?"Saldo disponible (S/)":"Saldo inicial (S/)"}
@@ -1013,7 +1006,7 @@ function payCycle(t){
 function plan(t,next){var pds=dstr(next);
   var hab=S.hab.reduce(function(s,h){return s+h.monto*occ(h,t,next)},0);
   var srv=S.serv.filter(function(v){return dueOf(v)<pds}).reduce(function(s,v){return s+v.monto},0);
-  var cuo=S.cred.reduce(function(s,c){var e=eff(c);if(!(e.saldo>0&&c.prox&&c.prox<pds))return s;return s+paymentAmount(c,e)},0);
+  var cuo=S.cred.reduce(function(s,c){var e=eff(c);if(!(e.saldo>0&&c.prox&&c.prox<pds))return s;return s+(e!==c?e.saldo:(c.cuota>0?Math.min(c.cuota,c.saldo):c.saldo))},0);
   var mon=S.acc.filter(function(a){return a.tipo!=="credito"}).reduce(function(s,a){return s+bal(a)},0);
   return{hab:hab,srv:srv,cuo:cuo,mon:mon,left:mon-hab-srv-cuo}}
 function renderPlan(){
@@ -1079,22 +1072,18 @@ $("sr").onclick=function(){
   var b=$("sr");b.disabled=true;
   up("creditos",rec,eR).then(function(d){var x=mapR(d);S.cred=eR?S.cred.map(function(e){return e.id===eR?x:e}):S.cred.concat(x);$("dr").close();render()}).catch(fail).then(function(){b.disabled=false});
 };
-function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;var current=eff(c);if(!(current.saldo>0))return;eP=id;
-  $("dpt").textContent="Pagar cuota · "+c.nombre;$("p-mon").value=paymentAmount(c,current);
+function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;eP=id;
+  $("dpt").textContent="Pagar cuota · "+c.nombre;$("p-mon").value=eff(c)!==c?eff(c).saldo:(c.cuota||c.saldo);
   $("p-acc").innerHTML='<option value="">No registrar en mis cuentas</option>'+S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+'</option>'}).join("");
   var la="";try{la=localStorage.getItem("gastos_lastacc")||""}catch(e){}
   $("p-acc").value=S.acc.some(function(a){return a.id===la})?la:(S.acc[0]?S.acc[0].id:"");$("dp").showModal()}
 $("pc").onclick=function(){$("dp").close()};
 $("sp").onclick=function(){
-  var c=S.cred.filter(function(x){return x.id===eP})[0];if(!c||$("sp").disabled)return;
+  var c=S.cred.filter(function(x){return x.id===eP})[0];if(!c)return;
   var m=parseFloat($("p-mon").value);if(!(m>0)){$("p-mon").focus();return}
-  var acc=$("p-acc").value,ce=eff(c),lk=cardLinked(c,ce),cn=lk?"Pago de tarjeta":"Crédito";
+  var acc=$("p-acc").value,ce=eff(c),yape=missingYapeBalance(c,creditAccountBalance(c)),lk=ce!==c&&!yape,cn=lk?"Pago de tarjeta":"Crédito";
   var ns=Math.max(0,Math.round((ce.saldo-m)*100)/100);
-  if(!(ce.saldo>0))return;
-  var paid=c.ct>0?Math.min(c.ct,c.cp+1):c.cp+1;
-  if(c.ct>0&&ns===0)paid=c.ct;
-  if(c.ct>0&&ns>0&&paid===c.ct)paid=c.ct-1;
-  var rec={saldo:lk?c.saldo:ns,cuotas_pagadas:paid,proximo_pago:ns>0&&c.prox?addPer(c.prox,c.frec):null};
+  var rec={saldo:lk?c.saldo:ns,cuotas_pagadas:yape&&ns>0?c.cp:c.cp+1,proximo_pago:ns>0&&c.prox?(yape?c.prox:addPer(c.prox,c.frec)):null};
   var b=$("sp");b.disabled=true;
   var pre=acc&&!S.cats.some(function(x){return x.nombre===cn})?up("categorias",{nombre:cn,emoji:"💳",color:"#E5566B",tipo:"gasto"},null).then(function(d){S.cats.push(d);applyCats()}):Promise.resolve();
   pre.then(function(){return up("creditos",rec,c.id)}).then(function(d){
