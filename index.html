@@ -248,7 +248,12 @@ button:not(.pe):not(.fab):not(.qi):active:not(:disabled){transform:scale(.96)}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .sw.on{background:var(--gold)}.sw.on::after{transform:translateX(19px)}
 .pcard{text-align:center;display:grid;justify-items:center;gap:4px;padding:22px 18px 18px}
-.avwrap{position:relative;cursor:pointer;display:block;margin-bottom:6px}
+.avwrap{position:relative;cursor:pointer;display:block;margin-bottom:6px;padding:0;border:0;background:none;color:inherit;font:inherit}
+#p-photo-menu h2,#p-photo-view h2{margin:0 0 12px;font-size:1.2rem}
+#p-photo-menu button{width:100%}
+#p-photo-menu button+button,#p-photo-menu form,#p-photo-view form{margin-top:8px}
+#p-photo-remove{color:var(--red)}
+#p-photo-image{display:block;width:100%;max-height:65dvh;object-fit:contain;border-radius:14px}
 .avwrap .av{width:106px;height:106px;margin:0}
 .cam{position:absolute;right:-2px;bottom:2px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on);border:3px solid var(--card);box-shadow:0 4px 10px rgba(0,0,0,.25)}
 .cam svg{width:16px;height:16px}
@@ -784,20 +789,20 @@ dialog h2{letter-spacing:-.035em}
   </section>
   <section id="v-prof" hidden>
     <div class="card pcard">
-      <label class="avwrap" for="p-foto"><div class="av" id="av">👤</div><span class="cam" data-ic="camera"></span></label>
+      <button class="avwrap" id="p-photo-open" type="button" aria-label="Opciones de foto de perfil" aria-haspopup="dialog"><span class="av" id="av">👤</span><span class="cam" data-ic="camera" aria-hidden="true"></span></button>
       <input id="p-foto" type="file" accept="image/*" hidden>
       <b class="pn" id="p-name"></b>
       <span class="mute" id="p-mail2"></span>
       <span class="psince" id="p-since"></span>
     </div>
     <div class="card">
-      <p class="sec">Datos personales</p><span class="mute">Tu foto se cambia tocando el círculo de arriba</span>
+      <p class="sec">Datos personales</p><span class="mute">Toca tu foto para ver sus opciones.</span>
       <label for="p-nom">Nombre</label><input id="p-nom" autocomplete="given-name">
       <label for="p-ape">Apellidos</label><input id="p-ape" autocomplete="family-name">
       <label for="p-tel">Teléfono</label><input id="p-tel" type="tel" autocomplete="tel">
       <label for="p-nac">Fecha de nacimiento</label><input id="p-nac" type="date">
       <label for="p-mail">Correo</label><input id="p-mail" disabled>
-      <div class="mute" id="p-ok" style="text-align:center;min-height:1.2em;margin-top:10px"></div>
+      <div class="mute" id="p-ok" role="status" style="text-align:center;min-height:1.2em;margin-top:10px"></div>
       <button class="btn" id="p-sv" style="margin-top:0">Guardar mis datos</button>
     </div>
     <div class="card"><p class="sec">Preferencias</p><div id="pp-l"></div></div>
@@ -956,6 +961,18 @@ dialog h2{letter-spacing:-.035em}
     <label class="theme-option"><input type="radio" name="app-theme" value="luffy"><span class="theme-preview luffy" aria-hidden="true"></span>Luffy (One Piece)</label>
   </fieldset>
   <form method="dialog"><button class="btn" type="submit">Listo</button></form>
+</dialog>
+<dialog id="p-photo-menu" aria-labelledby="p-photo-menu-title">
+  <h2 id="p-photo-menu-title">Foto de perfil</h2>
+  <button class="btn2" id="p-photo-show" type="button">Ver foto</button>
+  <button class="btn2" id="p-photo-change" type="button">Cambiar foto</button>
+  <button class="btn2" id="p-photo-remove" type="button">Quitar foto</button>
+  <form method="dialog"><button class="btn2" type="submit">Cancelar</button></form>
+</dialog>
+<dialog id="p-photo-view" aria-labelledby="p-photo-view-title">
+  <h2 id="p-photo-view-title">Foto de perfil</h2>
+  <img id="p-photo-image" alt="Foto de perfil">
+  <form method="dialog"><button class="btn2" type="submit">Cerrar</button></form>
 </dialog>
 <dialog id="pm">
   <div class="pmh"><div class="av pmav" id="pm-av">👤</div><div><b id="pm-n"></b><span class="mute" id="pm-m"></span><span class="mute" id="pm-s"></span></div></div>
@@ -1160,15 +1177,79 @@ function desk(){
 function applyCats(){CATS=S.cats.map(function(c){return[c.nombre,c.emoji,c.color,c.tipo==="ingreso"?1:0]})}
 function greet(){var n=(S.prof&&S.prof.nombre)||EM.split("@")[0];$("hi").textContent="Hola, "+n.charAt(0).toUpperCase()+n.slice(1)}
 function showAv(src){["av","prof","pm-av"].forEach(function(id){var e=$(id);e.style.backgroundImage=src?'url("'+src+'")':"";e.style.backgroundSize="cover";e.style.backgroundPosition="center";e.textContent=src?"":"👤"})}
-function fillProf(){var p=S.prof||{};photo=null;$("p-nom").value=p.nombre||"";$("p-ape").value=p.apellido||"";$("p-tel").value=p.telefono||"";$("p-nac").value=p.nacimiento||"";$("p-mail").value=EM;$("p-ok").textContent="";profHead();showAv(p.foto||"")}
-$("p-foto").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas"),z=256,m=Math.min(im.width,im.height);c.width=c.height=z;
-    c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);photo=c.toDataURL("image/jpeg",0.8);showAv(photo);$("p-ok").textContent="Toca “Guardar mis datos” para conservar la foto."};im.src=r.result};r.readAsDataURL(f)};
+var profilePhotoRead=0;
+function fillProf(){var p=S.prof||{};profilePhotoRead++;photo=null;$("p-photo-open").disabled=$("p-sv").disabled=false;$("p-nom").value=p.nombre||"";$("p-ape").value=p.apellido||"";$("p-tel").value=p.telefono||"";$("p-nac").value=p.nacimiento||"";$("p-mail").value=EM;$("p-ok").textContent="";profHead();showAv(p.foto||"")}
+function currentProfilePhoto(){
+  return photo===null?S.prof.foto||"":photo;
+}
+$("p-photo-open").onclick=function(){
+  var hasPhoto=!!currentProfilePhoto();
+  $("p-photo-show").hidden=!hasPhoto;
+  $("p-photo-remove").hidden=!hasPhoto;
+  $("p-photo-change").textContent=hasPhoto?"Cambiar foto":"Agregar foto";
+  $("p-photo-menu").showModal();
+};
+$("p-photo-show").onclick=function(){
+  var src=currentProfilePhoto();
+  if(!src)return;
+  $("p-photo-menu").close();
+  $("p-photo-image").src=src;
+  $("p-photo-view").showModal();
+};
+$("p-photo-view").addEventListener("close",function(){$("p-photo-image").removeAttribute("src")});
+$("p-photo-change").onclick=function(){
+  $("p-photo-menu").close();
+  $("p-foto").click();
+};
+$("p-photo-remove").onclick=function(){
+  $("p-photo-menu").close();
+  photo="";
+  showAv(photo);
+  $("p-ok").textContent="Toca “Guardar mis datos” para quitar la foto.";
+};
+$("p-foto").onchange=function(){
+  var file=this.files[0];
+  this.value="";
+  if(!file||!U)return;
+  var read=++profilePhotoRead,user=U,reader=new FileReader();
+  var open=$("p-photo-open"),save=$("p-sv");
+  open.disabled=save.disabled=true;
+  function finish(src){
+    if(read!==profilePhotoRead||U!==user)return;
+    open.disabled=save.disabled=false;
+    if(curV!=="prof")return;
+    if(!src){$("p-ok").textContent="No se pudo abrir la imagen. Elige otra foto.";return}
+    photo=src;
+    showAv(photo);
+    $("p-ok").textContent="Toca “Guardar mis datos” para conservar la foto.";
+  }
+  reader.onerror=function(){finish("")};
+  reader.onload=function(){
+    var image=new Image();
+    image.onerror=function(){finish("")};
+    image.onload=function(){
+      try{
+        var canvas=document.createElement("canvas"),size=Math.min(image.width,image.height);
+        canvas.width=canvas.height=256;
+        canvas.getContext("2d").drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,256,256);
+        finish(canvas.toDataURL("image/jpeg",0.8));
+      }catch(error){finish("")}
+    };
+    image.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+};
 $("p-sv").onclick=function(){
-  var rec={user_id:U,nombre:$("p-nom").value.trim(),apellido:$("p-ape").value.trim(),telefono:$("p-tel").value.trim(),nacimiento:$("p-nac").value||null};
+  var user=U,profile=S.prof;
+  var rec={user_id:user,nombre:$("p-nom").value.trim(),apellido:$("p-ape").value.trim(),telefono:$("p-tel").value.trim(),nacimiento:$("p-nac").value||null};
   if(photo!==null)rec.foto=photo;
-  var b=$("p-sv");b.disabled=true;
-  sb.from("perfil").upsert(rec).select().single().then(function(r){if(r.error)throw r.error;S.prof=r.data;photo=null;greet();profHead();$("p-ok").textContent="Datos guardados ✓"}).catch(fail).then(function(){b.disabled=false});
+  var save=$("p-sv"),open=$("p-photo-open");save.disabled=open.disabled=true;
+  sb.from("perfil").upsert(rec).select().single().then(function(r){
+    if(r.error)throw r.error;
+    if(U!==user||S.prof!==profile)return;
+    S.prof=r.data;photo=null;greet();profHead();showAv(S.prof.foto||"");
+    $("p-ok").textContent="Datos guardados ✓";
+  }).catch(fail).then(function(){save.disabled=open.disabled=false});
 };
 function renderCats(){
   var query=nrm($("cat-query").value.trim());
