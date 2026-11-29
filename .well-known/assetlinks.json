@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "app.vercel.jhoosxgastos.twa",
-        "sha256_cert_fingerprints": ["00:10:18:26:F1:4E:C7:34:5A:07:02:1A:5E:85:B7:E1:90:BC:F5:53:D9:1B:ED:29:28:4F:99:AF:60:D3:DC:9B"]
+        "sha256_cert_fingerprints": ["0E:9F:58:86:BF:54:FF:28:F6:B8:10:4F:DE:56:42:81:CE:85:63:2E:1C:3F:4F:03:3E:02:33:19:61:FD:5B:CB"]
       }
     }]
