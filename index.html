@@ -440,6 +440,7 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
       <span class="mute">Ahorro estimado</span>
       <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
       <span class="mute" id="ward-days">S/ 1.00 al día</span>
+      <span class="mute" id="ward-debit"></span>
     </div>
     <div class="card">
       <form id="ward-form">
@@ -757,7 +758,7 @@ function eyeUI(){$("eye").innerHTML=HID?EYEOFF:EYE;$("eye").setAttribute("aria-l
 $("eye").onclick=function(){HID=!HID;try{localStorage.setItem("gastos_hide",HID?"1":"0")}catch(e){}eyeUI();render()};
 function inM(m){return m.date.slice(0,7)===cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0")}
 function sum(t,l){return l.filter(function(m){return m.tipo===t&&!isTr(m)}).reduce(function(s,m){return s+m.amount},0)}
-function bal(a){var s=a.saldo;S.mov.forEach(function(m){if(m.cuenta===a.id){var d=m.tipo==="ingreso"?1:-1;s+=d*m.amount}});return s}
+function bal(a){var s=a.saldo;S.mov.forEach(function(m){if(m.cuenta===a.id){var d=m.tipo==="ingreso"?1:-1;s+=d*m.amount}});return s-(a===wardBcpAccount()?wardDebitTotal(wardToday()):0)}
 function accName(id){var a=S.acc.filter(function(x){return x.id===id})[0];return a?a.nombre:"Sin cuenta"}
 function render(){
   try{desk()}catch(e){}renderCats();renderCred();renderDC();renderServ();try{renderPlan()}catch(e){}
@@ -784,7 +785,7 @@ function render(){
 }
 function pad(n){return String(n).padStart(2,"0")}
 function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
-function nw(ds){var v=0;S.acc.forEach(function(a){v+=a.tipo==="credito"?(a.limite>0?a.saldo-a.limite:0):a.saldo});S.mov.forEach(function(m){if(m.date<=ds)v+=m.tipo==="ingreso"?m.amount:-m.amount});return v}
+function nw(ds){var v=0;S.acc.forEach(function(a){v+=a.tipo==="credito"?(a.limite>0?a.saldo-a.limite:0):a.saldo});S.mov.forEach(function(m){if(m.date<=ds)v+=m.tipo==="ingreso"?m.amount:-m.amount});return v-(wardBcpAccount()?wardDebitTotal(ds):0)}
 function donut(t,ym){var l=S.mov.filter(function(m){return m.date.slice(0,7)===ym}),i=sum("ingreso",l),g=sum("gasto",l),tot=i+g,p=tot?Math.round(i/tot*100):0;
   return '<div class="card dn"><div class="dc" style="background:'+(tot?'conic-gradient(var(--grn) 0 '+p+'%,var(--red) '+p+'% 100%)':'var(--c2)')+'"><i>'+(tot?p+'%':'–')+'</i></div><div class="dr"><b>'+t+'</b><span class="g num">▲ '+money(i)+'</span><span class="r num">▼ '+money(g)+'</span><span class="num">'+money(i-g)+'</span></div></div>'}
 function desk(){
@@ -1203,10 +1204,29 @@ function wardDays(start,end){
   return Math.max(0,1+(Date.parse(end)-Date.parse(start))/864e5);
 }
 function wardKey(){return "gastos_wardadito_"+U}
+var wardFirstDebit="2026-11-29";
+var wardDateFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit"});
+function wardToday(){
+  var parts={};
+  wardDateFormat.formatToParts(new Date()).forEach(function(part){parts[part.type]=part.value});
+  return parts.year+"-"+parts.month+"-"+parts.day;
+}
+function wardStart(){
+  try{return U?localStorage.getItem(wardKey())||"":""}catch(e){return ""}
+}
+function wardBcpAccount(){
+  var accounts=S.acc.filter(function(a){return a.tipo==="banco"&&brand(a)===BR.bcp});
+  if(accounts.length===1)return accounts[0];
+  var exact=accounts.filter(function(a){return nrm(a.nombre).trim()==="bcp"});
+  return exact.length===1?exact[0]:null;
+}
+function wardDebitTotal(end){
+  var start=wardStart();
+  return start?wardDays(start>wardFirstDebit?start:wardFirstDebit,end):0;
+}
 var wardMonthOffset=0;
 function renderWardCalendar(){
-  var now=today(),start="";
-  try{if(U)start=localStorage.getItem(wardKey())||""}catch(e){}
+  var now=wardToday(),start=wardStart();
   var current=new Date(now+"T12:00:00");
   var month=new Date(current.getFullYear(),current.getMonth()+wardMonthOffset,1,12);
   var year=month.getFullYear(),monthIndex=month.getMonth();
@@ -1238,28 +1258,44 @@ function renderWardCalendar(){
 $("ward-prev").onclick=function(){wardMonthOffset--;renderWardCalendar()};
 $("ward-next").onclick=function(){wardMonthOffset++;renderWardCalendar()};
 function showWardadito(){
-  var input=$("ward-start"),now=today(),start="";
+  var input=$("ward-start"),now=wardToday(),start=wardStart();
   input.max=now;
-  try{if(U)start=localStorage.getItem(wardKey())||""}catch(e){}
   input.value=start;
   var days=input.value?wardDays(input.value,now):0;
   $("ward-total").textContent=days?money(days):"—";
   wardMonthOffset=0;
   renderWardCalendar();
+  var account=wardBcpAccount();
+  $("ward-debit").textContent=account
+    ?"Descontado de "+account.nombre+" desde el 29/11/2026 · "+money(wardDebitTotal(now))
+    :"El descuento requiere una cuenta bancaria identificada como BCP.";
   $("ward-days").textContent=days?"S/ 1.00 al día · "+days+(days===1?" día":" días"):"S/ 1.00 al día";
 }
 $("ward-form").onsubmit=function(event){
   event.preventDefault();
   var input=$("ward-start");
-  input.max=today();
+  input.max=wardToday();
   if(!input.reportValidity()||!U)return;
   try{localStorage.setItem(wardKey(),input.value)}catch(e){
     toast("No se pudo guardar la fecha en este dispositivo.");
     return;
   }
+  render();
   showWardadito();
   toast("Fecha guardada");
 };
+var wardRenderedDate=wardToday();
+function refreshWardOnNewDay(){
+  var now=wardToday();
+  if(!U||now===wardRenderedDate)return;
+  wardRenderedDate=now;
+  render();
+  if(curV==="ward")showWardadito();
+}
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)refreshWardOnNewDay();
+});
+setInterval(refreshWardOnNewDay,60000);
 function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan","ward"].forEach(function(x){$("v-"+x).hidden=x!==v});
   Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){b.classList.toggle("on",b.dataset.go===v)});
   sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward")showWardadito();window.scrollTo(0,0)}
