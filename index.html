@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis Gastos</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0B0B0D">
+<meta name="theme-color" content="#101C2D">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -362,6 +362,116 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #v-ward .ward-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 #v-ward .ward-calendar-day{display:grid;justify-items:center;align-content:center;min-height:42px;border-radius:8px;background:var(--c2);font-size:13px}
 #v-ward .ward-calendar-day.ward-saved{background:var(--gc);color:var(--grn);font-weight:700}
+/* Mis Gastos · sistema visual */
+:root{
+  color-scheme:dark;
+  --bg:#0d1420;--card:#141e2d;--c2:#1b2839;--line:#2c3a4d;
+  --ink:#f3f7fb;--mute:#a3b2c6;--gold:#7ce5bd;--grn:#7ce5bd;
+  --red:#ff9099;--gc:#17382f;--on:#102820;--surface-shadow:0 9px 24px #060b1326;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#edf2f6;--card:#fff;--c2:#f0f4f8;--line:#d9e2eb;
+  --ink:#162638;--mute:#53677d;--gold:#086953;--grn:#087356;
+  --red:#ab3346;--gc:#dcf3e9;--on:#fff;--surface-shadow:0 7px 24px #18334c0a;
+}
+#app .wrap{padding-top:0}
+#app header{
+  position:relative;margin:0 0 20px;padding:calc(18px + env(safe-area-inset-top,0px)) 0 16px;
+  border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);
+}
+#app header h1{color:inherit;font-size:clamp(1.25rem,2.7vw,1.75rem);line-height:1.2;letter-spacing:-.045em}
+#app header .mute{display:block;margin-top:5px;color:var(--mute);font-size:.8rem}
+#app .hb{gap:6px;flex:none}
+#app header .rb,#app header .rb.gold{
+  display:grid;place-items:center;width:42px;height:42px;padding:0;
+  background-color:var(--card);border:1px solid var(--line);color:var(--ink);
+}
+#app header .rb.gold{background-color:var(--gc);color:var(--gold)}
+#app .wrap section>:first-child{margin-top:0!important}
+#app .hero,#app .tot{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(125deg,#152541 5%,#18354b 65%,#15544f);
+  color:#f5fbff;border:1px solid #537388;
+  box-shadow:0 10px 28px #102b4926;
+}
+#app .hero::after,#app .tot::after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:260px;height:260px;right:-82px;top:-135px;border-radius:50%;
+  border:1px solid #9beec657;
+  box-shadow:0 0 0 24px #9beec611,0 0 0 48px #9beec60d,0 0 0 72px #9beec609;
+}
+#app .hero{padding:clamp(18px,3.2vw,34px);border-radius:22px;align-content:center;gap:9px;margin-bottom:14px}
+#app .hl{color:#c0e0e0;font-size:.85rem;font-weight:800}
+#app .hv{font-size:clamp(1.75rem,6vw,3.35rem);line-height:1.08;letter-spacing:-.055em;white-space:normal;overflow-wrap:anywhere}
+#app .hero .hs{margin-top:10px;gap:8px}
+#app .hero .hs>span{background:#08182985;border:1px solid #c6e5f22e;border-radius:12px;padding:10px}
+#app .hero .hs small{color:#c9dce8}
+#app .hero .hs b{font-size:clamp(.77rem,2.9vw,1.02rem);white-space:normal;overflow-wrap:anywhere}
+#app .hero .g,#app .tot .g{color:#a4f5d5}
+#app .hero .r{color:#ffc0c4}
+#app .tot{border-radius:18px}
+#app .card,:root[data-theme=dark] #app .card{border:1px solid var(--line);border-radius:18px;box-shadow:var(--surface-shadow)}
+#app .sec{font-size:1.03rem;letter-spacing:-.025em}
+#app .action-panel{padding:14px;margin-bottom:14px}
+#app .qa{gap:10px 6px;margin:10px 0 0;max-width:none}
+#app .qa button{min-width:0;padding:6px 1px;gap:5px;border-radius:10px;font-weight:800}
+#app .qa button:hover,#app .nav button:hover,.pmr:hover{background:var(--c2)}
+#app .qi{width:42px;height:42px;border-radius:12px}
+#app .qi svg{width:21px;height:21px}
+#app .ac{gap:10px;padding-top:14px;padding-bottom:14px}
+#app .ac>div,.row>div{overflow-wrap:anywhere}
+#app .chip.big{border-radius:12px}
+#app .cr,#app .dg{border-radius:12px}
+#app #ward-home .crh{align-items:center}
+#app #ward-home .x{min-height:44px}
+#app #v-ward .sw{background:#3b5366}
+#app #v-ward .sw.on{background:#7ce5bd}
+#app #v-ward .sw.on::after{background:#123d32}
+#app #v-ward .tot .btn{background:#7ce5bd!important;color:#102820!important;border-color:#7ce5bd!important}
+#app .nav{background:var(--card);border-color:var(--line)}
+#app .nav button.on{background:var(--gc);color:var(--gold)}
+dialog{border:1px solid var(--line);box-shadow:0 24px 72px #09132050}
+dialog h2{letter-spacing:-.035em}
+#auth{
+  color-scheme:dark;
+  --card:#141e2d;--c2:#1b2839;--line:#33455a;--ink:#f3f7fb;--mute:#a3b2c6;
+  --gold:#7ce5bd;--grn:#7ce5bd;--red:#ff9099;--on:#102820;
+  background:radial-gradient(ellipse at 24% 10%,#22514e 0,transparent 52%),#101c2d!important;
+  justify-items:center;align-items:center;padding:24px;
+}
+#auth::before,#auth::after,#auth .pts,#auth .bgv,#auth .btn::before{display:none}
+#auth .acard{
+  margin:0;background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:28px clamp(18px,6vw,32px);box-shadow:0 18px 60px #07132166;
+}
+#auth .logo{width:60px;height:60px;border-radius:16px;animation:none;box-shadow:none}
+#auth h2{letter-spacing:-.045em}
+#auth .btn{box-shadow:none}
+@media(max-width:999px){
+  #app .wrap{padding-inline:clamp(12px,4vw,24px);padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+  #app .nav{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:0 -8px 18px #08142715}
+  #app .nav button{min-height:48px;font-size:.72rem}
+}
+@media(max-width:359px){
+  #app .hb{gap:4px}
+  #app header .rb,#app header .rb.gold{width:38px;height:38px}
+  #app .qa button{font-size:.68rem}
+  #app .fls{flex-wrap:wrap}
+}
+@media(min-width:1000px){
+  #app .wrap{padding-inline:clamp(24px,3.2vw,56px)}
+  #app header{margin:0 0 24px;padding:20px 0}
+  #app .nav{padding:22px 14px}
+  #app .nav button{border-radius:10px;min-height:46px}
+  #app .nav .brand{margin-bottom:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  #app #v-dash{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 16px}
+  #app #v-dash>.hero{grid-column:1;align-self:stretch;min-height:220px}
+  #app #v-dash>.action-panel{grid-column:2;align-self:stretch;padding:16px}
+  #app #v-dash .qa{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app #v-dash>#d-plan{grid-column:1/-1}
+  #app #v-ward{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px;align-items:start;max-width:1020px}
+}
 </style>
 </head>
 <body>
@@ -401,12 +511,15 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 <div id="app" hidden>
 <div class="wrap">
   <header>
-    <div><h1 id="hi"></h1><span class="mute">Tu control financiero</span></div>
+    <div><h1 id="hi"></h1><span class="mute" id="screen-label">Resumen financiero</span></div>
     <div class="hb"><button class="rb" id="eye" aria-label="Ocultar montos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="rb" id="theme" aria-label="Cambiar tema">☀</button><button class="rb gold" id="prof" aria-label="Perfil">👤</button></div>
   </header>
   <section id="v-dash">
     <div class="hero" id="hero"></div>
-    <div class="qa" id="qa"></div>
+    <div class="card action-panel">
+      <p class="sec">Acciones rápidas</p>
+      <div class="qa" id="qa"></div>
+    </div>
     <div class="card" id="ward-home">
       <div class="crh">
         <p class="sec">Wardadito BCP</p>
@@ -690,7 +803,7 @@ var EYE='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="cur
 var HID=false;try{HID=localStorage.getItem("gastos_hide")==="1"}catch(e){}
 var money=function(n){if(HID)return "S/ ••••";return "S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})};
 var today=function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("gastos_theme2",t)}catch(e){}$("theme").textContent=t==="dark"?"☀":"☾";document.querySelector('meta[name=theme-color]').content=t==="dark"?"#25102F":"#6A1B8A";syncSw()}
+function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("gastos_theme2",t)}catch(e){}$("theme").textContent=t==="dark"?"☀":"☾";document.querySelector('meta[name=theme-color]').content=t==="dark"?"#0D1420":"#EDF2F6";syncSw()}
 var th="light";try{th=localStorage.getItem("gastos_theme2")||"light"}catch(e){}
 /* ---- cuentas (Supabase) ---- */
 var sb=null;try{sb=supabase.createClient(window.SB_URL,window.SB_KEY)}catch(e){}
@@ -721,7 +834,7 @@ $("aform").onsubmit=function(ev){
     else err.textContent="Cuenta creada. Revisa tu correo para confirmarla y luego entra.";
   }).catch(function(){err.textContent="No hay conexión. Intenta de nuevo."}).then(function(){go.disabled=false});
 };
-function bgv(on){var v=$("bgv");if(!v||!matchMedia("(min-width:800px)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+function bgv(on){var v=$("bgv");if(!v||getComputedStyle(v).display==="none"||!matchMedia("(min-width:800px)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   if(on){if(!v.getAttribute("src"))v.src=v.canPlayType('video/mp4; codecs="avc1.42E01E"')?v.dataset.mp4:v.dataset.webm;v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){})}else v.pause()}
 function showRec(){$("aform").hidden=true;$("arec").hidden=false;$("a-sub").textContent="Recupera tu acceso";$("auth").hidden=false;$("app").hidden=true;bgv(true)}
 $("a-forgot").onclick=function(){
@@ -1373,6 +1486,7 @@ document.addEventListener("visibilitychange",function(){
 setInterval(refreshWardOnNewDay,60000);
 function go(v,back){if(v==="mov"&&curV!=="mov")mExp={};if(!back&&v!==curV){vst.push(curV);if(vst.length>20)vst.shift()}curV=v;if(v==="dash")vst=[];if(!(history.state&&history.state.app))history.pushState({app:1},"");["dash","mov","bank","cat","prof","cred","serv","plan","ward"].forEach(function(x){$("v-"+x).hidden=x!==v});
   Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){var active=b.dataset.go===v;b.classList.toggle("on",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("screen-label").textContent={dash:"Resumen financiero",mov:"Movimientos",bank:"Bancos y efectivo",cat:"Categorías",prof:"Mi perfil",cred:"Créditos y deudas",serv:"Servicios",plan:"Mi plan",ward:"Wardadito BCP"}[v];
   sd(false);$("sd").style.display=v==="dash"?"none":"";$("add").dataset.v=v;$("add").hidden=v==="prof";$("fabs").style.visibility=(v==="dash"||v==="mov")?"visible":"hidden";if(v==="prof")fillProf();if(v==="ward")showWardadito();window.scrollTo(0,0)}
 function fail(){toast("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}
 function up(t,rec,id){var q=id?sb.from(t).update(rec).eq("id",id):sb.from(t).insert(rec);return q.select().single().then(function(r){if(r.error)throw r.error;return r.data})}
