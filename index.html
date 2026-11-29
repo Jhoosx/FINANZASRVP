@@ -97,17 +97,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;right:20px;bottom:20px;z-index:12
 }
 #fabs button{
-  --action-color:var(--gold);display:grid;place-items:center;width:48px;height:48px;box-sizing:border-box;padding:0;
-  border:1px solid color-mix(in srgb,var(--action-color) 34%,var(--line));border-radius:50%;
-  background:color-mix(in srgb,var(--action-color) 11%,var(--card));color:var(--action-color);
-  box-shadow:0 5px 16px #0003;cursor:pointer
+  --action-color:var(--gold);display:grid;place-items:center;width:54px;height:54px;box-sizing:border-box;padding:0;
+  border:1px solid color-mix(in srgb,var(--action-color) 48%,var(--line));border-radius:50%;
+  background:color-mix(in srgb,var(--action-color) 16%,var(--card));color:var(--action-color);
+  box-shadow:0 0 0 3px var(--bg),0 7px 20px 4px #0006;cursor:pointer
 }
 #fabs button[data-sd="ing"]{--action-color:var(--grn)}
 #fabs button[data-sd="gas"]{--action-color:var(--red)}
 #fabs button:hover{background:color-mix(in srgb,var(--action-color) 18%,var(--card))}
 #fabs button:focus-visible{outline:2px solid var(--action-color);outline-offset:2px}
 #fabs [data-ic]{display:grid;place-items:center;color:var(--action-color)}
-#fabs svg{width:19px;height:19px}
+#fabs svg{width:22px;height:22px}
 #app .wrap{padding-bottom:100px}
 #v-dash{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 #v-dash>.card.sum{display:none}
