@@ -349,6 +349,10 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #v-plan .row{gap:8px;grid-template-columns:40px minmax(0,1fr) auto auto}
 #v-plan .row > div{overflow-wrap:anywhere}
 #v-plan .row > .num,#v-plan .row > span:last-child{white-space:nowrap}
+#v-ward .ward-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+#list .ward-movement{background:color-mix(in srgb,#c99732 14%,var(--card));border-inline-start:3px solid #c99732;padding-inline:10px;border-radius:8px}
+#list .ward-movement .num,#list .ward-movement .chip{color:#875900}
+:root[data-theme=dark] #list .ward-movement .num,:root[data-theme=dark] #list .ward-movement .chip{color:#f3cc76}
 #v-ward .ward-calendar-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
 #v-ward #ward-month{text-align:center;text-transform:capitalize}
 #v-ward .ward-month-button{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--c2);color:var(--ink);font-size:22px;cursor:pointer}
@@ -443,6 +447,10 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
       <span class="mute" id="ward-debit"></span>
     </div>
     <div class="card">
+      <button class="ward-toggle" id="ward-toggle" type="button" role="switch" aria-checked="false" aria-label="Descuento diario de Wardadito">
+        <span><b>Descuento diario</b><span class="mute" id="ward-toggle-status"></span></span>
+        <span class="sw" aria-hidden="true"></span>
+      </button>
       <form id="ward-form">
         <label for="ward-start">Fecha del primer ahorro</label>
         <input id="ward-start" type="date" required>
@@ -461,7 +469,7 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
         <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
       </div>
       <div class="ward-calendar-grid" id="ward-calendar"></div>
-      <p class="mute plan-note">✓ S/ 1 de ahorro simulado</p>
+      <p class="mute plan-note">✓ S/ 1 de ahorro</p>
     </div>
   </section>
   <section id="v-cred" hidden>
@@ -757,7 +765,7 @@ $("theme").onclick=function(){theme(document.documentElement.dataset.theme==="da
 function eyeUI(){$("eye").innerHTML=HID?EYEOFF:EYE;$("eye").setAttribute("aria-label",HID?"Mostrar montos":"Ocultar montos");syncSw()}
 $("eye").onclick=function(){HID=!HID;try{localStorage.setItem("gastos_hide",HID?"1":"0")}catch(e){}eyeUI();render()};
 function inM(m){return m.date.slice(0,7)===cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0")}
-function sum(t,l){return l.filter(function(m){return m.tipo===t&&!isTr(m)}).reduce(function(s,m){return s+m.amount},0)}
+function sum(t,l){return l.filter(function(m){return m.tipo===t&&!m.ward&&!isTr(m)}).reduce(function(s,m){return s+m.amount},0)}
 function bal(a){var s=a.saldo;S.mov.forEach(function(m){if(m.cuenta===a.id){var d=m.tipo==="ingreso"?1:-1;s+=d*m.amount}});return s-(a===wardBcpAccount()?wardDebitTotal(wardToday()):0)}
 function accName(id){var a=S.acc.filter(function(x){return x.id===id})[0];return a?a.nombre:"Sin cuenta"}
 function render(){
@@ -1164,10 +1172,11 @@ function hl(t){var e=esc(t);return HLRE?e.replace(HLRE,"<mark>$1</mark>"):e}
 function renderMov(l,inc,exp,mb){
   var tk=nrm(mq).split(/\s+/).filter(Boolean).map(function(t){return t.replace(",",".")}),act=!!(tk.length||mAcc||mCat||mFrom||mTo);
   HLRE=tk.length?new RegExp("("+tk.map(accRe).join("|")+")","gi"):null;
-  var base=mergeTr(act?S.mov:l);
+  var ward=wardMovements();
+  var base=mergeTr(act?S.mov:l).concat(act?ward:ward.filter(inM));
   function pass(m,skip){
     if(!skip&&flt!=="all"&&m.tipo!==flt)return false;
-    if(mAcc&&m.cuenta!==mAcc&&m.cuenta2!==mAcc)return false;if(mCat&&m.cat!==mCat)return false;
+    if(mAcc&&String(m.cuenta)!==mAcc&&String(m.cuenta2)!==mAcc)return false;if(mCat&&m.cat!==mCat)return false;
     if(mFrom&&m.date<mFrom)return false;if(mTo&&m.date>mTo)return false;
     if(!tk.length)return true;
     var f=new Date(m.date+"T00:00:00"),hay=nrm([m.note,m.cat,accName(m.cuenta),m.amount.toFixed(2),String(m.amount),m.tr?"":(m.tipo==="ingreso"?"ingreso":"gasto"),(isTr(m)||m.tr)?"transferencia":"",m.cuenta2?accName(m.cuenta2):"",m.date,f.toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long",year:"numeric"})].join(" "));
@@ -1189,6 +1198,7 @@ function renderMov(l,inc,exp,mb){
     var nm=dl===0?"Hoy":dl===-1?"Ayer":dt.toLocaleDateString("es-PE",{weekday:"long"});
     h+='<div class="dg'+(cl?' cl':'')+'"><button class="dgh" data-dtg="'+d+'" aria-expanded="'+(!cl)+'"><span class="dgt"><b>'+nm+'</b><small>'+dt.toLocaleDateString("es-PE",{day:"numeric",month:"short",year:"numeric"})+' · '+L.length+' mov.</small></span><span class="dgs">'+(ti?'<span class="num g">+'+money(ti)+'</span>':'')+(tg?'<span class="num">-'+money(tg)+'</span>':'')+'</span><span class="dgc">›</span></button><div class="dgb"><div>'+L.map(function(m){
       var c=cat(m.cat),i=m.tipo==="ingreso",t=isTr(m),hr=m.ts?new Date(m.ts).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false}):"";
+      if(m.ward)return '<div class="row ward-movement"><span class="chip" aria-hidden="true">★</span><div><b>'+hl(m.note)+'</b><span class="mute">'+hl(accName(m.cuenta))+' · Ahorro automático</span></div><span class="num">-'+money(m.amount)+'</span></div>';
       if(m.tr)return '<div class="row" data-mv="'+m.id+'"><span class="chip" style="color:'+c[2]+'">'+c[1]+'</span><div><b>'+hl(m.note||(m.cat==="Transferencia"?"Transferencia":m.cat))+'</b><span class="mute">'+hl(accName(m.cuenta))+' → '+hl(accName(m.cuenta2))+(hr?' · '+hr:'')+'</span></div><span class="num y">'+money(m.amount)+'</span><span class="cv">›</span></div>';
       return '<div class="row" data-mv="'+m.id+'"><span class="chip" style="color:'+c[2]+'">'+c[1]+'</span><div><b>'+hl(m.note||m.cat)+'</b><span class="mute">'+hl(accName(m.cuenta))+' · '+hl(m.cat)+(t?' · transferencia':'')+(hr?' · '+hr:'')+'</span></div><span class="num '+(t?"y":i?"g":"r")+'">'+(i?"+":"-")+money(m.amount)+'</span><span class="cv">›</span></div>'}).join("")+'</div></div></div>'});
   $("list").innerHTML=h;
@@ -1220,13 +1230,61 @@ function wardBcpAccount(){
   var exact=accounts.filter(function(a){return nrm(a.nombre).trim()==="bcp"});
   return exact.length===1?exact[0]:null;
 }
-function wardDebitTotal(end){
-  var start=wardStart();
-  return start?wardDays(start>wardFirstDebit?start:wardFirstDebit,end):0;
+function wardShiftDate(date,days){
+  return new Date(Date.parse(date)+days*864e5).toISOString().slice(0,10);
 }
+function wardSchedule(){
+  var start=wardStart();
+  try{
+    var saved=U&&localStorage.getItem(wardKey()+"_schedule");
+    if(saved)return JSON.parse(saved);
+  }catch(e){}
+  return {active:!!start,periods:start?[{start:start>wardFirstDebit?start:wardFirstDebit}]:[]};
+}
+function wardDebitPeriods(end,schedule){
+  return schedule.periods.map(function(period){
+    return {start:period.start,end:period.end&&period.end<end?period.end:end};
+  });
+}
+function wardDebitTotal(end){
+  return wardDebitPeriods(end,wardSchedule()).reduce(function(total,period){
+    return total+wardDays(period.start,period.end);
+  },0);
+}
+function wardMovements(){
+  var account=wardBcpAccount(),moves=[];
+  if(!account)return moves;
+  wardDebitPeriods(wardToday(),wardSchedule()).forEach(function(period){
+    for(var date=period.start;date<=period.end;date=wardShiftDate(date,1)){
+      moves.push({ward:true,tipo:"gasto",amount:1,cat:"Ahorro",note:"Wardadito BCP",date:date,cuenta:account.id,ts:0});
+    }
+  });
+  return moves;
+}
+$("ward-toggle").onclick=function(){
+  if(!U||!wardStart())return;
+  var schedule=wardSchedule(),now=wardToday();
+  var last=schedule.periods[schedule.periods.length-1];
+  if(schedule.active){
+    if(last.start>now)schedule.periods.pop();
+    else last.end=now;
+  }else{
+    var start=now>wardFirstDebit?now:wardFirstDebit;
+    if(last&&last.end>=start)start=wardShiftDate(last.end,1);
+    schedule.periods.push({start:start});
+  }
+  schedule.active=!schedule.active;
+  try{localStorage.setItem(wardKey()+"_schedule",JSON.stringify(schedule))}catch(e){
+    toast("No se pudo guardar el cambio.");
+    return;
+  }
+  render();
+  showWardadito();
+};
 var wardMonthOffset=0;
 function renderWardCalendar(){
   var now=wardToday(),start=wardStart();
+  var periods=wardBcpAccount()?wardDebitPeriods(now,wardSchedule()):[];
   var current=new Date(now+"T12:00:00");
   var month=new Date(current.getFullYear(),current.getMonth()+wardMonthOffset,1,12);
   var year=month.getFullYear(),monthIndex=month.getMonth();
@@ -1242,13 +1300,14 @@ function renderWardCalendar(){
   }
   for(var day=1;day<=dayCount;day++){
     var date=prefix+String(day).padStart(2,"0");
-    var saved=!!start&&date>=start&&date<=now;
+    var saved=(!!start&&date>=start&&date<wardFirstDebit&&date<=now)
+      ||periods.some(function(period){return date>=period.start&&date<=period.end});
     var cell=document.createElement("span");
     cell.className="ward-calendar-day"+(saved?" ward-saved":"");
     cell.textContent=day;
     if(saved){
       var check=document.createElement("span");
-      check.setAttribute("aria-label","S/ 1 de ahorro simulado");
+      check.setAttribute("aria-label","S/ 1 de ahorro");
       check.textContent="✓";
       cell.appendChild(check);
     }
@@ -1261,11 +1320,17 @@ function showWardadito(){
   var input=$("ward-start"),now=wardToday(),start=wardStart();
   input.max=now;
   input.value=start;
-  var days=input.value?wardDays(input.value,now):0;
+  var account=wardBcpAccount(),schedule=wardSchedule();
+  var historyEnd=now<wardFirstDebit?now:wardShiftDate(wardFirstDebit,-1);
+  var days=(start?wardDays(start,historyEnd):0)+(account?wardDebitTotal(now):0);
+  var toggle=$("ward-toggle");
+  toggle.disabled=!start;
+  toggle.setAttribute("aria-checked",String(schedule.active));
+  toggle.querySelector(".sw").classList.toggle("on",schedule.active);
+  $("ward-toggle-status").textContent=schedule.active?"Activado":"Desactivado";
   $("ward-total").textContent=days?money(days):"—";
   wardMonthOffset=0;
   renderWardCalendar();
-  var account=wardBcpAccount();
   $("ward-debit").textContent=account
     ?"Descontado de "+account.nombre+" desde el 29/11/2026 · "+money(wardDebitTotal(now))
     :"El descuento requiere una cuenta bancaria identificada como BCP.";
