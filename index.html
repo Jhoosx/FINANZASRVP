@@ -93,8 +93,22 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .wrap{max-width:none;margin:0 0 0 236px;padding:24px 32px 56px}
 .fab{display:none}
 .sd,.sdbg{display:none!important}
-#fabs{display:flex!important;flex-direction:column;gap:12px;position:fixed;right:28px;bottom:28px}
-#fabs button{width:56px;height:56px;border-radius:50%;border:0;font-size:2rem;line-height:1;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#fabs{
+  display:flex;align-items:center;gap:6px;position:fixed;right:clamp(20px,3.2vw,56px);bottom:20px;z-index:12;
+  padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 9px 28px #0003
+}
+#fabs button{
+  --action-color:var(--gold);display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;
+  border:1px solid transparent;border-radius:10px;background:color-mix(in srgb,var(--action-color) 11%,var(--card));
+  color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer
+}
+#fabs button[data-sd="ing"]{--action-color:var(--grn)}
+#fabs button[data-sd="gas"]{--action-color:var(--red)}
+#fabs button:hover{background:color-mix(in srgb,var(--action-color) 18%,var(--card))}
+#fabs button:focus-visible{outline:2px solid var(--action-color);outline-offset:2px}
+#fabs [data-ic]{display:grid;place-items:center;color:var(--action-color)}
+#fabs svg{width:19px;height:19px}
+#app .wrap{padding-bottom:100px}
 #v-dash{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
 #v-dash>.card.sum{display:none}
 #d-top{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -648,10 +662,8 @@ dialog h2{letter-spacing:-.035em}
 .app-icon{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:.4em;font:800 .95em/1 system-ui,sans-serif;background:var(--icon-bg);color:var(--icon-ink,#fff);flex:none}
 .app-icon svg{width:78%;height:78%;display:block}
 .serv-icon .app-icon{width:100%;height:100%;border-radius:inherit;font-size:1.45rem}
-@media (max-width: 999px) {
-  html { scrollbar-width: none; }
-  html::-webkit-scrollbar { display: none; }
-}
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body>
@@ -859,7 +871,11 @@ dialog h2{letter-spacing:-.035em}
   </div>
   <button class="fab" id="add" aria-label="Agregar">+</button>
 </div>
-<div class="dsk" id="fabs"><button id="fi" style="background:#3FAE5E" aria-label="Nuevo ingreso">+</button><button id="fg" style="background:#E5473B" aria-label="Nuevo gasto">−</button></div>
+<div class="dsk" id="fabs" role="group" aria-label="Registrar movimientos">
+  <button type="button" data-sd="ing"><span data-ic="down" aria-hidden="true"></span>Ingreso</button>
+  <button type="button" data-sd="gas"><span data-ic="up" aria-hidden="true"></span>Gasto</button>
+  <button type="button" data-sd="atj"><span data-ic="zap" aria-hidden="true"></span>Atajo</button>
+</div>
 <nav class="nav" aria-label="Navegación principal">
   <div class="brand dsk"><img src="icons/icon-192.png" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">Mis Gastos</div>
   <button data-go="bank"><span data-ic="bank"></span>Bancos</button>
@@ -2191,7 +2207,6 @@ function openM(m){
   $("dm").showModal();setTimeout(function(){$("f-amt").focus()},50)}
 function openA(a){eA=a?a.id:null;$("dat").textContent=a?"Editar cuenta":"Nueva cuenta";
   $("c-nom").value=a?a.nombre:"";$("c-tip").value=a?a.tipo:"banco";$("c-sal").value=a?a.saldo:"";$("c-lim").value=a&&a.limite?a.limite:"";tipoA();$("apr").hidden=!!a;$("da").showModal()}
-$("fi").onclick=function(){openM(null);setTipo("ingreso")};$("fg").onclick=function(){openM(null);setTipo("gasto")};
 $("mc").onclick=function(){$("dm").close()};$("ac").onclick=function(){$("da").close()};
 $("sv").onclick=function(){
   if(quick){saveQ();return}
