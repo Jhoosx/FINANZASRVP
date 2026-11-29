@@ -582,6 +582,21 @@ dialog h2{letter-spacing:-.035em}
 .cat-empty{padding:16px;margin:0;color:var(--mute);font-size:.9rem}
 @media(min-width:680px){#catlist{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
 @media(max-width:420px){.cat-toolbar{flex-wrap:wrap}.cat-search{flex-basis:100%}.cat-add{width:100%}}
+/* Servicios */
+.serv-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.serv-heading .sec{margin:0}
+.serv-heading .btn{width:auto;margin:0;padding:8px 12px;min-height:44px}
+#sv-list .serv-card{gap:10px}
+.serv-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.serv-identity>span:last-child{display:grid;min-width:0;overflow-wrap:anywhere}
+.serv-identity>.chip{flex:none}
+.serv-amount{flex:none}
+.serv-code{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;padding:3px 8px 3px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);width:fit-content;max-width:100%;font-size:.82rem}
+.serv-code code{color:var(--ink);overflow-wrap:anywhere;min-width:0;user-select:all}
+.serv-code button{border:0;background:transparent;color:var(--gold);padding:6px;font-weight:700;min-height:36px}
+#sv-list .crf{border-top:1px solid var(--line);padding-top:6px}
+#sv-list .crf .x{min-width:40px;min-height:40px}
+#dsv{max-height:calc(100dvh - 16px);overflow:auto}
 </style>
 </head>
 <body>
@@ -713,7 +728,7 @@ dialog h2{letter-spacing:-.035em}
   </section>
   <section id="v-serv" hidden>
     <div class="tot" id="sv-sum" style="margin:0 0 16px"></div>
-    <div class="card"><p class="sec">Mis servicios</p><span class="mute">Lo que pagas cada mes</span><div id="sv-list"></div><button class="btn" data-newsv="1">+ Agregar servicio</button></div>
+    <div class="card"><div class="serv-heading"><h2 class="sec">Mis servicios</h2><button class="btn" type="button" data-newsv="1">+ Agregar servicio</button></div><div id="sv-list"></div></div>
   </section>
   <section id="v-plan" hidden>
     <div class="tot plan-balance">
@@ -860,6 +875,7 @@ dialog h2{letter-spacing:-.035em}
   <h2 id="dsvt" style="margin:0 0 4px;font-size:1.2rem">Nuevo servicio</h2>
   <div id="svp"></div>
   <label for="s-nom">Nombre</label><input id="s-nom" type="text" placeholder="Ej. Sedapal, Win (internet)">
+  <label for="s-cod">N.º de suministro o código (opcional)</label><input id="s-cod" type="text" maxlength="80" autocomplete="off" placeholder="Ej. 00360079">
   <label for="s-mon">Monto aproximado (S/)</label><input id="s-mon" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
   <label for="s-dia">Día de pago de cada mes</label><input id="s-dia" type="number" inputmode="numeric" min="1" max="31" placeholder="Ej. 15">
   <label for="s-auto">Pago automático</label><select id="s-auto"><option value="0">No</option><option value="1">Sí, registrarlo solo el día de pago</option></select>
@@ -1257,7 +1273,7 @@ $("dqi").onkeydown=function(e){if(e.key==="Enter")$("dqo").click()};
 function sd(o){$("sd").className="sd"+(o?" open":"");$("sdm").hidden=!o;$("sdbg").hidden=!o}
 $("add").onclick=function(){sd($("sdm").hidden)};
 $("sdbg").onclick=function(){sd(false)};
-function mapS(r){return{id:r.id,nombre:r.nombre,monto:Number(r.monto),dia:r.dia,pm:r.pagado_mes||"",auto:!!r.auto,cta:r.cuenta_id}}
+function mapS(r){return{id:r.id,nombre:r.nombre,monto:Number(r.monto),dia:r.dia,pm:r.pagado_mes||"",auto:!!r.auto,cta:r.cuenta_id,codigo:r.codigo_suministro||""}}
 function ymNow(){var n=new Date();return n.getFullYear()+"-"+pad(n.getMonth()+1)}
 function dueOf(v){var n=new Date(),m=n.getMonth()+(v.pm===ymNow()?1:0),y=n.getFullYear();return dstr(new Date(y,m,Math.min(v.dia,new Date(y,m+1,0).getDate())))}
 function renderServ(){
@@ -1267,7 +1283,15 @@ function renderServ(){
   $("sv-list").innerHTML=L.length?L.slice().sort(byD).map(function(v){
     var paid=v.pm===ym,due=dueOf(v),dl=dleft(due);
     var st=paid?'<span class="bdg g">✓ Pagado · próximo '+fmtD(due)+'</span>':'<span class="bdg '+(dl<0?'r':dl<=5?'y':'')+'">📅 '+fmtD(due)+' · '+(dl<0?'vencido hace '+(-dl)+' d':dl===0?'vence hoy':'en '+dl+' d')+'</span>';
-    return '<div class="cr"><div class="crh" style="align-items:center"><span style="display:flex;align-items:center;gap:12px;min-width:0">'+sico(v)+'<span style="display:grid;min-width:0"><b>'+esc(v.nombre)+'</b><span class="mute">Cada mes, el día '+v.dia+(v.auto?' · ⚡ automático':'')+'</span></span></span><span class="num">'+money(v.monto)+'</span></div><div class="crf">'+st+'<span>'+(paid?'':'<button class="pay" data-spay="'+v.id+'">Pagar</button>')+'<button class="x" data-sve="'+v.id+'" aria-label="Editar">✎</button><button class="x" data-svd="'+v.id+'" aria-label="Eliminar">✕</button></span></div></div>'}).join(""):'<div class="empty">Aún no tienes servicios.<br>Agrega Sedapal, luz, internet, tu plan…</div>';
+    var code=v.codigo?'<div class="serv-code"><span class="mute">Suministro o código</span><code>'+esc(v.codigo)+'</code>'
+      +'<button type="button" data-scopy="'+esc(v.id)+'" aria-label="Copiar código de '+esc(v.nombre)+'">Copiar</button></div>':"";
+    return '<div class="cr serv-card"><div class="crh"><span class="serv-identity">'+sico(v)+'<span><b>'+esc(v.nombre)+'</b>'
+      +'<span class="mute">Cada mes, el día '+v.dia+(v.auto?' · ⚡ automático':'')+'</span></span></span>'
+      +'<span class="num serv-amount">'+money(v.monto)+'</span></div>'+code+'<div class="crf">'+st+'<span>'
+      +(paid?'':'<button class="pay" data-spay="'+esc(v.id)+'">Pagar</button>')
+      +'<button class="x" data-sve="'+esc(v.id)+'" aria-label="Editar '+esc(v.nombre)+'">✎</button>'
+      +'<button class="x" data-svd="'+esc(v.id)+'" aria-label="Eliminar '+esc(v.nombre)+'">✕</button></span></div></div>';
+  }).join(""):'<div class="empty">Aún no tienes servicios. Agrega tus pagos mensuales.</div>';
   var pn=L.filter(function(v){return v.pm!==ym}).sort(byD).slice(0,3);
   $("d-serv").innerHTML='<div class="crh"><div><p class="sec">Servicios del mes</p><span class="mute">Lo que pagas cada mes</span></div><button class="x" data-go="serv" style="color:var(--gold);font-weight:700">Ver todo ›</button></div>'
    +(L.length?'<div class="ln2" style="margin-top:10px"><span>Pendiente</span><span class="num y">'+money(pen)+'</span></div>'+pn.map(function(v){var dl=dleft(dueOf(v));return '<div class="ln2"><span style="display:flex;align-items:center;gap:10px">'+sico(v).replace("chip big","chip")+'<span style="display:grid"><b>'+esc(v.nombre)+'</b><span class="bdg '+(dl<0?'r':dl<=5?'y':'')+'">'+fmtD(dueOf(v))+' · '+(dl<0?'vencido':dl===0?'hoy':'en '+dl+' d')+'</span></span></span><span class="num">'+money(v.monto)+'</span></div>'}).join(""):'<div class="empty">Agrega tus servicios mensuales.</div>')
@@ -1333,18 +1357,25 @@ function openD(id){
    +'<button class="btn alt" data-dc="1" style="margin-top:10px">Cerrar</button>';
   $("dd").showModal()}
 function openS(v){eS=v?v.id:null;$("dsvt").textContent=v?"Editar servicio":"Nuevo servicio";
-  $("s-nom").value=v?v.nombre:"";$("s-mon").value=v?v.monto:"";$("s-dia").value=v?v.dia:"";$("s-estw").hidden=!v;$("s-est").value=v&&v.pm===ymNow()?"1":"0";$("svp").hidden=!!v;$("s-cta").innerHTML=S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+'</option>'}).join("");$("s-auto").value=v&&v.auto?"1":"0";if(v&&v.cta)$("s-cta").value=v.cta;autoUI();$("dsv").showModal()}
+  $("s-nom").value=v?v.nombre:"";$("s-cod").value=v?v.codigo:"";$("s-mon").value=v?v.monto:"";$("s-dia").value=v?v.dia:"";$("s-estw").hidden=!v;$("s-est").value=v&&v.pm===ymNow()?"1":"0";$("svp").hidden=!!v;$("s-cta").innerHTML=S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+'</option>'}).join("");$("s-auto").value=v&&v.auto?"1":"0";if(v&&v.cta)$("s-cta").value=v.cta;autoUI();$("dsv").showModal()}
 $("svp").innerHTML='<div class="mute" style="margin:10px 0 6px">Toca uno para llenar el nombre:</div><div class="qs">'+["Sedapal","Pluz Perú","Win","MiEntel"].map(function(n){return '<button type="button" class="qc" data-sp="'+n+'">'+n+'</button>'}).join("")+'</div>';
 $("apr").innerHTML='<div class="mute" style="margin:6px 0">Toca uno para llenar los datos:</div><div class="qs">'+[["BCP","banco"],["BBVA","banco"],["Interbank","banco"],["Ágora","banco"],["Mibanco","banco"],["BFREE","credito"],["Efectivo","efectivo"]].map(function(b){return '<button type="button" class="qc" data-ap="'+b[0]+'|'+b[1]+'">'+b[0]+'</button>'}).join("")+'</div>';
 $("scv").onclick=function(){$("dsv").close()};
 $("ssv").onclick=function(){
   var n=$("s-nom").value.trim();if(!n){$("s-nom").focus();return}
   var rec={nombre:n,monto:parseFloat($("s-mon").value)||0,dia:Math.min(31,Math.max(1,parseInt($("s-dia").value)||1))};
+  var code=$("s-cod").value.trim();
+  var savedService=S.serv.find(function(v){return v.id===eS});
+  if(code||(savedService&&savedService.codigo))rec.codigo_suministro=code||null;
   if(eS)rec.pagado_mes=$("s-est").value==="1"?ymNow():"";
   if($("s-auto").value==="1"&&!S.acc.length){toast("Crea una cuenta primero para el pago automático.");return}
   rec.auto=$("s-auto").value==="1";rec.cuenta_id=rec.auto?($("s-cta").value||null):null;
-  var b=$("ssv");b.disabled=true;
-  up("servicios",rec,eS).then(function(d){var x=mapS(d);S.serv=eS?S.serv.map(function(e){return e.id===eS?x:e}):S.serv.concat(x);$("dsv").close();render()}).catch(fail).then(function(){b.disabled=false});
+  var b=$("ssv");if(b.disabled)return;b.disabled=true;
+  up("servicios",rec,eS).then(function(d){var x=mapS(d);S.serv=eS?S.serv.map(function(e){return e.id===eS?x:e}):S.serv.concat(x);$("dsv").close();render()}).catch(function(error){
+    if(error.code==="PGRST204"&&/codigo_suministro/i.test(error.message||"")){
+      toast("Ejecuta supabase-servicios-codigo.sql en Supabase para guardar el código.");
+    }else fail(error);
+  }).then(function(){b.disabled=false});
 };
 function openSP(id){var v=S.serv.filter(function(x){return x.id==id})[0];if(!v)return;eS=id;
   $("dspt").textContent="Pagar · "+v.nombre;$("sp2-mon").value=v.monto||"";
@@ -1881,7 +1912,7 @@ $("sa").onclick=function(){
   up("cuentas",rec,eA).then(function(d){var x=mapA(d);S.acc=eA?S.acc.map(function(e){return e.id===eA?x:e}):S.acc.concat(x);$("da").close();render()}).catch(fail).then(function(){b.disabled=false});
 };
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-m],[data-f],[data-go],[data-e],[data-d],[data-ae],[data-ad],[data-newacc],[data-ce],[data-cd],[data-newcat],[data-emo],[data-newh],[data-hae],[data-had],[data-hp],[data-newu],[data-uae],[data-uad],[data-upre],[data-mr],[data-mclr],[data-dtg],[data-pm],[data-mv],[data-dc],[data-sd],[data-eye],[data-ap],[data-sp],[data-spay],[data-sve],[data-svd],[data-newsv],[data-newcr],[data-pay],[data-cre],[data-crd],[data-qa],[data-qc],[data-qk],[data-qedit],[data-qcustom],[data-qmoreamounts],[data-qmorecats]");if(!t)return;var d=t.dataset;
+  var t=ev.target.closest("[data-m],[data-f],[data-go],[data-e],[data-d],[data-ae],[data-ad],[data-newacc],[data-ce],[data-cd],[data-newcat],[data-emo],[data-newh],[data-hae],[data-had],[data-hp],[data-newu],[data-uae],[data-uad],[data-upre],[data-mr],[data-mclr],[data-dtg],[data-pm],[data-mv],[data-dc],[data-sd],[data-eye],[data-ap],[data-sp],[data-spay],[data-scopy],[data-sve],[data-svd],[data-newsv],[data-newcr],[data-pay],[data-cre],[data-crd],[data-qa],[data-qc],[data-qk],[data-qedit],[data-qcustom],[data-qmoreamounts],[data-qmorecats]");if(!t)return;var d=t.dataset;
   if(d.m){cur.setMonth(cur.getMonth()+Number(d.m));render()}
   else if(d.f){flt=d.f;render()}
   else if(d.go){go(d.go)}
@@ -1913,6 +1944,14 @@ document.addEventListener("click",function(ev){
   else if(d.sp){$("s-nom").value=d.sp}
   else if(d.newsv){openS(null)}
   else if(d.spay){openSP(d.spay)}
+  else if(d.scopy){
+    var service=S.serv.find(function(v){return String(v.id)===d.scopy});
+    if(service&&service.codigo){
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(service.codigo).then(function(){toast("Código copiado.");}).catch(function(){toast("Selecciona el código para copiarlo.");});
+      }else toast("Selecciona el código para copiarlo.");
+    }
+  }
   else if(d.sve){var sv=S.serv.filter(function(x){return x.id==d.sve})[0];if(sv)openS(sv)}
   else if(d.svd){askD("¿Eliminar este servicio?",function(){rm("servicios",d.svd).then(function(){S.serv=S.serv.filter(function(x){return x.id!=d.svd});render()}).catch(fail)})}
   else if(d.newcr){openR(null)}
