@@ -357,8 +357,10 @@ mark{background:color-mix(in srgb,var(--gold) 26%,transparent);color:inherit;bor
 #list .ward-movement .num,#list .ward-movement .chip{color:#875900}
 :root[data-theme=dark] #list .ward-movement .num,:root[data-theme=dark] #list .ward-movement .chip{color:#f3cc76}
 #ward-withdraw-all{margin-top:12px}
-.ward-bank-action{display:flex;justify-content:flex-end;margin:8px 0 12px}
-.ward-bank-action button{color:var(--gold);min-height:44px}
+#v-ward .ward-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+#v-ward .ward-actions button{min-height:44px;margin:0;padding:8px;font-size:.85rem}
+#v-ward #ward-withdraw{background:#10283e;color:#eaf4fa;border-color:#8ba8bc}
+#v-ward .ward-actions button:disabled{opacity:.55;cursor:default}
 #v-ward .ward-calendar-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
 #v-ward #ward-month{text-align:center;text-transform:capitalize}
 #v-ward .ward-month-button{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--c2);color:var(--ink);font-size:22px;cursor:pointer}
@@ -569,7 +571,10 @@ dialog h2{letter-spacing:-.035em}
       <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
       <span class="mute" id="ward-days">S/ 1.00 al día</span>
       <span class="mute" id="ward-debit"></span>
-      <button class="btn" id="ward-withdraw" type="button">Retirar a BCP</button>
+      <div class="ward-actions">
+        <button class="btn" id="ward-deposit" type="button">Guardar desde BCP</button>
+        <button class="btn2" id="ward-withdraw" type="button">Retirar a BCP</button>
+      </div>
       <details class="ward-date-editor" id="ward-date-editor">
         <summary>Editar fecha</summary>
         <form id="ward-form">
@@ -925,7 +930,7 @@ function render(){
   var mname=cur.toLocaleDateString("es-PE",{month:"long"});
   $("hero").innerHTML='<span class="hl">Saldo disponible</span><div class="num hv" id="hv"></div><div class="hs"><span><small class="mute">Ingresos · '+mname+'</small><b class="num g">'+money(inc)+'</b></span><span><small class="mute">Gastos · '+mname+'</small><b class="num r">'+money(exp)+'</b></span></div>';
   HB=tb;countUp($("hv"),tb);
-  $("blist").innerHTML=(S.acc.length?S.acc.map(function(a){return acc(a,1)+(a===wardBcpAccount()?'<div class="ward-bank-action"><button class="btn2" type="button" data-ward-deposit="1">Guardar en Wardadito</button></div>':"")}).join(""):none)+tot+'<button class="btn" data-newacc="1">+ Agregar cuenta</button>';
+  $("blist").innerHTML=(S.acc.length?S.acc.map(function(a){return acc(a,1)}).join(""):none)+tot+'<button class="btn" data-newacc="1">+ Agregar cuenta</button>';
   var by={};l.forEach(function(m){if(m.tipo==="gasto"&&!isTr(m))by[m.cat]=(by[m.cat]||0)+m.amount});
   var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
   $("cats").innerHTML=ks.length?ks.map(function(k){var c=cat(k);return '<div class="cat"><span class="chip" style="color:'+c[2]+'">'+c[1]+'</span><div>'+esc(k)+'<div class="bar"><i style="width:'+(by[k]/exp*100)+'%;background:'+c[2]+'"></i></div></div><b class="num">'+money(by[k])+'</b></div>'}).join(""):'<div class="empty">Sin gastos este mes.</div>';
@@ -1490,6 +1495,7 @@ function showWardadito(){
   var account=wardBcpAccount(),schedule=wardSchedule();
   var days=wardSavedDays(now),available=wardAvailableCents(now);
   $("ward-withdraw").disabled=!account||!available;
+  $("ward-deposit").disabled=!account||wardTransferLimit(account,true,now)<1;
   var toggle=$("ward-toggle");
   toggle.disabled=!start;
   toggle.setAttribute("aria-checked",String(schedule.active));
@@ -1541,6 +1547,7 @@ function openWardTransfer(deposit){
   $("ward-withdraw-available").textContent=(deposit?"Disponible en BCP: ":"Disponible: ")+money(cents/100);
   $("ward-withdraw-dialog").showModal();
 }
+$("ward-deposit").onclick=function(){openWardTransfer(true)};
 $("ward-withdraw").onclick=function(){openWardTransfer(false)};
 $("ward-withdraw-all").onclick=function(){
   var input=$("ward-withdraw-amount");
@@ -1649,7 +1656,6 @@ document.addEventListener("click",function(ev){
   var t=ev.target.closest("[data-m],[data-f],[data-go],[data-e],[data-d],[data-ae],[data-ad],[data-newacc],[data-ce],[data-cd],[data-newcat],[data-emo],[data-newh],[data-hae],[data-had],[data-hp],[data-newu],[data-uae],[data-uad],[data-upre],[data-mr],[data-mclr],[data-dtg],[data-pm],[data-mv],[data-dc],[data-sd],[data-eye],[data-ap],[data-sp],[data-spay],[data-sve],[data-svd],[data-newsv],[data-newcr],[data-pay],[data-cre],[data-crd],[data-qa],[data-qc],[data-qk],[data-qedit]");if(!t)return;var d=t.dataset;
   if(d.m){cur.setMonth(cur.getMonth()+Number(d.m));render()}
   else if(d.f){flt=d.f;render()}
-  else if(d.wardDeposit){openWardTransfer(true)}
   else if(d.go){go(d.go)}
   else if(d.newacc){openA(null)}
   else if(d.sd){sd(false);if(d.sd==="tra")openT();else if(d.sd==="pla")go("plan");else if(d.sd==="srv")go("serv");else if(d.sd==="cre")go("cred");else if(d.sd==="ban")go("bank");else if(d.sd==="mov")go("mov");else if(d.sd==="cat")go("cat");else if(d.sd==="ing"){openM(null);setTipo("ingreso")}else if(d.sd==="gas")openM(null);else if(d.sd==="atj"){openM(null);openQ()}}
