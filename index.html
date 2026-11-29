@@ -562,10 +562,11 @@ dialog h2{letter-spacing:-.035em}
   <section id="v-ward" hidden>
     <div class="tot" style="margin:0 0 16px">
       <p class="sec">Wardadito BCP</p>
-      <span class="mute">Ahorro estimado</span>
+      <span class="mute">Disponible para retirar</span>
       <strong class="num tv hv" id="ward-total" aria-live="polite">—</strong>
       <span class="mute" id="ward-days">S/ 1.00 al día</span>
       <span class="mute" id="ward-debit"></span>
+      <button class="btn" id="ward-withdraw" type="button">Retirar a BCP</button>
       <details class="ward-date-editor" id="ward-date-editor">
         <summary>Editar fecha</summary>
         <form id="ward-form">
@@ -674,6 +675,21 @@ dialog h2{letter-spacing:-.035em}
   <button class="nav-desktop-only" data-go="cat"><span data-ic="tag"></span>Categorías</button>
 </nav>
 </div>
+
+<dialog id="ward-withdraw-dialog" aria-labelledby="ward-withdraw-title">
+  <h2 id="ward-withdraw-title">Retirar a BCP</h2>
+  <p class="mute" id="ward-withdraw-available"></p>
+  <form id="ward-withdraw-form">
+    <label for="ward-withdraw-amount">Monto en soles</label>
+    <input id="ward-withdraw-amount" type="number" inputmode="decimal" min="0.01" step="0.01" required autofocus>
+    <button class="btn2" id="ward-withdraw-all" type="button">Retirar todo</button>
+    <p class="err" id="ward-withdraw-error" role="alert"></p>
+    <div class="acts">
+      <button id="ward-withdraw-cancel" type="button">Cancelar</button>
+      <button class="pri" id="ward-withdraw-submit" type="submit">Confirmar retiro</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="dm">
   <h2 id="dmt" style="margin:0 0 10px;font-size:1.2rem">Nuevo movimiento</h2>
@@ -887,7 +903,7 @@ function eyeUI(){$("eye").innerHTML=HID?EYEOFF:EYE;$("eye").setAttribute("aria-l
 $("eye").onclick=function(){HID=!HID;try{localStorage.setItem("gastos_hide",HID?"1":"0")}catch(e){}eyeUI();render()};
 function inM(m){return m.date.slice(0,7)===cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0")}
 function sum(t,l){return l.filter(function(m){return m.tipo===t&&!m.ward&&!isTr(m)}).reduce(function(s,m){return s+m.amount},0)}
-function bal(a){var s=a.saldo;S.mov.forEach(function(m){if(m.cuenta===a.id){var d=m.tipo==="ingreso"?1:-1;s+=d*m.amount}});return s-(a===wardBcpAccount()?wardDebitTotal(wardToday()):0)}
+function bal(a){var s=a.saldo;S.mov.forEach(function(m){if(m.cuenta===a.id){var d=m.tipo==="ingreso"?1:-1;s+=d*m.amount}});return s+wardWithdrawalTotal(wardToday(),a.id)-(a===wardBcpAccount()?wardDebitTotal(wardToday()):0)}
 function accName(id){var a=S.acc.filter(function(x){return x.id===id})[0];return a?a.nombre:"Sin cuenta"}
 function render(){
   try{desk()}catch(e){}renderCats();renderCred();renderDC();renderServ();try{renderPlan()}catch(e){}
@@ -914,7 +930,7 @@ function render(){
 }
 function pad(n){return String(n).padStart(2,"0")}
 function dstr(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
-function nw(ds){var v=0;S.acc.forEach(function(a){v+=a.tipo==="credito"?(a.limite>0?a.saldo-a.limite:0):a.saldo});S.mov.forEach(function(m){if(m.date<=ds)v+=m.tipo==="ingreso"?m.amount:-m.amount});return v-(wardBcpAccount()?wardDebitTotal(ds):0)}
+function nw(ds){var v=0;S.acc.forEach(function(a){v+=a.tipo==="credito"?(a.limite>0?a.saldo-a.limite:0):a.saldo});S.mov.forEach(function(m){if(m.date<=ds)v+=m.tipo==="ingreso"?m.amount:-m.amount});return v+wardWithdrawalTotal(ds)-(wardBcpAccount()?wardDebitTotal(ds):0)}
 function donut(t,ym){var l=S.mov.filter(function(m){return m.date.slice(0,7)===ym}),i=sum("ingreso",l),g=sum("gasto",l),tot=i+g,p=tot?Math.round(i/tot*100):0;
   return '<div class="card dn"><div class="dc" style="background:'+(tot?'conic-gradient(var(--grn) 0 '+p+'%,var(--red) '+p+'% 100%)':'var(--c2)')+'"><i>'+(tot?p+'%':'–')+'</i></div><div class="dr"><b>'+t+'</b><span class="g num">▲ '+money(i)+'</span><span class="r num">▼ '+money(g)+'</span><span class="num">'+money(i-g)+'</span></div></div>'}
 function desk(){
@@ -1319,7 +1335,7 @@ function renderMov(l,inc,exp,mb){
     var nm=dl===0?"Hoy":dl===-1?"Ayer":dt.toLocaleDateString("es-PE",{weekday:"long"});
     h+='<div class="dg'+(cl?' cl':'')+'"><button class="dgh" data-dtg="'+d+'" aria-expanded="'+(!cl)+'"><span class="dgt"><b>'+nm+'</b><small>'+dt.toLocaleDateString("es-PE",{day:"numeric",month:"short",year:"numeric"})+' · '+L.length+' mov.</small></span><span class="dgs">'+(ti?'<span class="num g">+'+money(ti)+'</span>':'')+(tg?'<span class="num">-'+money(tg)+'</span>':'')+'</span><span class="dgc">›</span></button><div class="dgb"><div>'+L.map(function(m){
       var c=cat(m.cat),i=m.tipo==="ingreso",t=isTr(m),hr=m.ts?new Date(m.ts).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false}):"";
-      if(m.ward)return '<div class="row ward-movement"><span class="chip" aria-hidden="true">★</span><div><b>'+hl(m.note)+'</b><span class="mute">'+hl(accName(m.cuenta))+' · Ahorro automático</span></div><span class="num">-'+money(m.amount)+'</span></div>';
+      if(m.ward)return '<div class="row ward-movement"><span class="chip" aria-hidden="true">★</span><div><b>'+hl(m.note)+'</b><span class="mute">'+(i?"Wardadito → ":"")+hl(accName(m.cuenta))+(i?"":" · Ahorro automático")+'</span></div><span class="num">'+(i?"+":"-")+money(m.amount)+'</span></div>';
       if(m.tr)return '<div class="row" data-mv="'+m.id+'"><span class="chip" style="color:'+c[2]+'">'+c[1]+'</span><div><b>'+hl(m.note||(m.cat==="Transferencia"?"Transferencia":m.cat))+'</b><span class="mute">'+hl(accName(m.cuenta))+' → '+hl(accName(m.cuenta2))+(hr?' · '+hr:'')+'</span></div><span class="num y">'+money(m.amount)+'</span><span class="cv">›</span></div>';
       return '<div class="row" data-mv="'+m.id+'"><span class="chip" style="color:'+c[2]+'">'+c[1]+'</span><div><b>'+hl(m.note||m.cat)+'</b><span class="mute">'+hl(accName(m.cuenta))+' · '+hl(m.cat)+(t?' · transferencia':'')+(hr?' · '+hr:'')+'</span></div><span class="num '+(t?"y":i?"g":"r")+'">'+(i?"+":"-")+money(m.amount)+'</span><span class="cv">›</span></div>'}).join("")+'</div></div></div>'});
   $("list").innerHTML=h;
@@ -1372,8 +1388,34 @@ function wardDebitTotal(end){
     return total+wardDays(period.start,period.end);
   },0);
 }
+function wardWithdrawalKey(){return wardKey()+"_withdrawals"}
+function wardWithdrawals(){
+  if(!U)return [];
+  var saved=localStorage.getItem(wardWithdrawalKey());
+  return saved?JSON.parse(saved):[];
+}
+function wardWithdrawalTotal(end,accountId){
+  try{
+    return wardWithdrawals().reduce(function(cents,m){
+      return m.date<=end&&(accountId===undefined||m.accountId===accountId)?cents+m.cents:cents;
+    },0)/100;
+  }catch(e){return 0}
+}
+function wardSavedDays(now){
+  var start=wardStart();
+  var historyEnd=now<wardFirstDebit?now:wardShiftDate(wardFirstDebit,-1);
+  return (start?wardDays(start,historyEnd):0)+(wardBcpAccount()?wardDebitTotal(now):0);
+}
+function wardAvailableCents(now){
+  return Math.max(0,wardSavedDays(now)*100-Math.round(wardWithdrawalTotal(now)*100));
+}
 function wardMovements(){
-  var account=wardBcpAccount(),moves=[];
+  var account=wardBcpAccount(),now=wardToday(),moves=[];
+  try{
+    moves=wardWithdrawals().filter(function(m){return m.date<=now}).map(function(m){
+      return {ward:true,tipo:"ingreso",amount:m.cents/100,cat:"Ahorro",note:"Retiro de Wardadito",date:m.date,cuenta:m.accountId,ts:m.ts};
+    });
+  }catch(e){}
   if(!account)return moves;
   wardDebitPeriods(wardToday(),wardSchedule()).forEach(function(period){
     for(var date=period.start;date<=period.end;date=wardShiftDate(date,1)){
@@ -1442,14 +1484,14 @@ function showWardadito(){
   input.max=now;
   input.value=start;
   var account=wardBcpAccount(),schedule=wardSchedule();
-  var historyEnd=now<wardFirstDebit?now:wardShiftDate(wardFirstDebit,-1);
-  var days=(start?wardDays(start,historyEnd):0)+(account?wardDebitTotal(now):0);
+  var days=wardSavedDays(now),available=wardAvailableCents(now);
+  $("ward-withdraw").disabled=!account||!available;
   var toggle=$("ward-toggle");
   toggle.disabled=!start;
   toggle.setAttribute("aria-checked",String(schedule.active));
   toggle.querySelector(".sw").classList.toggle("on",schedule.active);
   $("ward-toggle-status").textContent=schedule.active?"Activado":"Desactivado";
-  $("ward-total").textContent=days?money(days):"—";
+  $("ward-total").textContent=money(available/100);
   wardMonthOffset=0;
   renderWardCalendar();
   $("ward-debit").textContent=account
@@ -1471,6 +1513,51 @@ $("ward-form").onsubmit=function(event){
   $("ward-date-editor").open=false;
   $("ward-date-editor").querySelector("summary").focus();
   toast("Fecha guardada");
+};
+$("ward-withdraw").onclick=function(){
+  var cents=wardAvailableCents(wardToday());
+  if(!wardBcpAccount()||!cents)return;
+  var input=$("ward-withdraw-amount");
+  input.max=(cents/100).toFixed(2);
+  input.value="";
+  $("ward-withdraw-error").textContent="";
+  $("ward-withdraw-available").textContent="Disponible: "+money(cents/100);
+  $("ward-withdraw-dialog").showModal();
+};
+$("ward-withdraw-all").onclick=function(){
+  var input=$("ward-withdraw-amount");
+  input.value=input.max;
+};
+$("ward-withdraw-cancel").onclick=function(){$("ward-withdraw-dialog").close()};
+function recordWardWithdrawal(user,cents){
+  var now=wardToday(),account=wardBcpAccount();
+  if(!user||U!==user||!account||!Number.isSafeInteger(cents)||cents<1||cents>wardAvailableCents(now))return false;
+  var moves=wardWithdrawals();
+  moves.push({date:now,cents:cents,accountId:account.id,ts:Date.now()});
+  localStorage.setItem(wardWithdrawalKey(),JSON.stringify(moves));
+  return true;
+}
+$("ward-withdraw-form").onsubmit=async function(event){
+  event.preventDefault();
+  var button=$("ward-withdraw-submit"),error=$("ward-withdraw-error");
+  if(button.disabled)return;
+  var cents=Math.round($("ward-withdraw-amount").valueAsNumber*100),user=U,saved=false;
+  button.disabled=true;
+  error.textContent="";
+  try{
+    var save=function(){return recordWardWithdrawal(user,cents)};
+    saved=navigator.locks?await navigator.locks.request(wardWithdrawalKey(),save):save();
+    if(!saved)error.textContent="Revisa el saldo disponible y el monto del retiro.";
+  }catch(e){
+    error.textContent="No se pudo guardar el retiro en este navegador.";
+  }finally{
+    button.disabled=false;
+  }
+  if(!saved)return;
+  $("ward-withdraw-dialog").close();
+  render();
+  showWardadito();
+  toast("Retiro a BCP registrado");
 };
 var wardRenderedDate=wardToday();
 function refreshWardOnNewDay(){
