@@ -598,7 +598,7 @@ dialog h2{letter-spacing:-.035em}
   :root[data-palette="luffy"] #app .hero::after{
     content:"";inset:-35% auto -35% 0;width:34%;height:auto;border:0;border-radius:0;box-shadow:none;
     background:linear-gradient(90deg,transparent,#ffad5810 24%,#ffd47955 50%,#f277621c 72%,transparent);
-    transform:translateX(-155%) skewX(-24deg);animation:luffy-gold-sweep 2.2s .7s ease-out both
+    transform:translateX(-155%) skewX(-24deg);animation:luffy-gold-sweep 5s .7s ease-out infinite both
   }
   :root[data-palette="luffy"] #app .qa button .qi{
     animation:luffy-icon-in .43s cubic-bezier(.23,.75,.32,1.2) both;
@@ -619,8 +619,8 @@ dialog h2{letter-spacing:-.035em}
 }
 @keyframes luffy-gold-sweep{
   0%{opacity:0;transform:translateX(-155%) skewX(-24deg)}
-  24%{opacity:.85}
-  76%,100%{opacity:0;transform:translateX(370%) skewX(-24deg)}
+  10%{opacity:.85}
+  38%,100%{opacity:0;transform:translateX(370%) skewX(-24deg)}
 }
 @keyframes luffy-icon-in{
   from{opacity:.45;transform:translateY(7px) scale(.91)}
