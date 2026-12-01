@@ -1224,7 +1224,7 @@ $("arec").onsubmit=function(ev){
     sb.auth.getSession().then(function(x){if(x.data&&x.data.session)enter(x.data.session.user)});
   }).catch(function(){e.textContent="No hay conexión. Intenta de nuevo."});
 };
-function mapM(e){return{id:e.id,tipo:e.tipo||"gasto",amount:Number(e.amount),cat:e.cat,note:e.note||"",date:e.date,cuenta:e.cuenta_id,ts:Date.parse(e.created_at)||0}}
+function mapM(e){return{id:e.id,tipo:e.tipo||"gasto",amount:Number(e.amount),cat:e.cat,note:e.note||"",date:e.date,cuenta:e.cuenta_id,pago:e.pago_credito_id||null,ts:Date.parse(e.created_at)||0}}
 function mapA(a){return{id:a.id,nombre:a.nombre,tipo:a.tipo,saldo:Number(a.saldo),limite:Number(a.limite||0)}}
 function enter(user){
   U=user.id;EM=user.email||"";MS=user.created_at||"";wardCloud={};
@@ -1603,7 +1603,7 @@ function mergeTr(list){
   var out=[],pend={};
   list.forEach(function(m){
     if(!isTr(m)){out.push(m);return}
-    var k=m.cat+"|"+m.date+"|"+m.amount+"|"+m.ts,o=pend[k];
+    var k=m.pago||m.cat+"|"+m.date+"|"+m.amount+"|"+m.ts,o=pend[k];
     if(o&&o.tipo!==m.tipo){
       var a=m.tipo==="gasto"?m:o,b=m.tipo==="gasto"?o:m;
       out[out.indexOf(o)]={id:a.id,id2:b.id,tr:true,tipo:"transfer",cat:a.cat,amount:a.amount,date:a.date,ts:a.ts,cuenta:a.cuenta,cuenta2:b.cuenta,note:/^Transferencia (a|de) /.test(a.note)?"":a.note};
@@ -1611,7 +1611,11 @@ function mergeTr(list){
     }else{pend[k]=m;out.push(m)}
   });
   return out}
-function findPair(m){if(!isTr(m))return null;return S.mov.filter(function(x){return x.id!==m.id&&isTr(x)&&x.cat===m.cat&&x.date===m.date&&x.amount===m.amount&&x.ts===m.ts&&x.tipo!==m.tipo})[0]||null}
+function findPair(m){
+  if(m.pago)return S.mov.find(function(x){return x.pago===m.pago&&x.id!==m.id})||null;
+  if(!isTr(m))return null;
+  return S.mov.find(function(x){return !x.pago&&x.id!==m.id&&isTr(x)&&x.cat===m.cat&&x.date===m.date&&x.amount===m.amount&&x.ts===m.ts&&x.tipo!==m.tipo})||null;
+}
 function openD(id){
   var m=S.mov.filter(function(x){return x.id==id})[0];if(!m)return;
   var c=cat(m.cat,m.tipo),i=m.tipo==="ingreso",t=isTr(m),pr=findPair(m),out=pr?(m.tipo==="gasto"?m:pr):null,inn=pr?(m.tipo==="gasto"?pr:m):null;
@@ -1624,7 +1628,9 @@ function openD(id){
    +r("Tipo",tp)+r("Categoría",esc(m.cat))+(pr?r("Desde",esc(accName(out.cuenta)))+r("Hacia",esc(accName(inn.cuenta))):r("Cuenta",esc(accName(m.cuenta))))
    +r("Fecha",fecha)+r("Hora de registro",hora)+(showNote?r("Descripción",esc(m.note)):"")+r("N.º de operación",String(m.id).replace(/-/g,"").slice(0,8).toUpperCase())
    +(t&&!pr?'<div class="mute" style="margin:10px 0 0">Es un lado suelto de una transferencia: su otro movimiento ya no existe.</div>':'')
-   +(pr?'<div class="acts"><button class="pri dng" data-d="'+out.id+'" data-d2="'+inn.id+'">Eliminar transferencia</button></div>':'<div class="acts"><button data-e="'+m.id+'">Editar</button><button class="pri dng" data-d="'+m.id+'">Eliminar</button></div>')
+   +(m.pago?'<div class="acts"><button class="pri dng" data-d="'+m.id+'">Anular pago</button></div>'
+    :pr?'<div class="acts"><button class="pri dng" data-d="'+out.id+'" data-d2="'+inn.id+'">Eliminar transferencia</button></div>'
+    :'<div class="acts"><button data-e="'+m.id+'">Editar</button><button class="pri dng" data-d="'+m.id+'">Eliminar</button></div>')
    +'<button class="btn alt" data-dc="1" style="margin-top:10px">Cerrar</button>';
   $("dd").showModal()}
 function openS(v){eS=v?v.id:null;$("dsvt").textContent=v?"Editar servicio":"Nuevo servicio";
@@ -1752,26 +1758,52 @@ $("sr").onclick=function(){
   var b=$("sr");b.disabled=true;
   up("creditos",rec,eR).then(function(d){var x=mapR(d);S.cred=eR?S.cred.map(function(e){return e.id===eR?x:e}):S.cred.concat(x);$("dr").close();render()}).catch(fail).then(function(){b.disabled=false});
 };
-function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;eP=id;
+var creditPaymentRequest=null;
+function openP(id){var c=S.cred.filter(function(x){return x.id==id})[0];if(!c)return;eP=id;creditPaymentRequest=crypto.randomUUID();
   $("dpt").textContent="Pagar cuota · "+c.nombre;$("p-mon").value=eff(c)!==c?eff(c).saldo:(c.cuota||c.saldo);
   $("p-acc").innerHTML='<option value="">No registrar en mis cuentas</option>'+S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.nombre)+'</option>'}).join("");
   var la="";try{la=localStorage.getItem("gastos_lastacc")||""}catch(e){}
   $("p-acc").value=S.acc.some(function(a){return a.id===la})?la:(S.acc[0]?S.acc[0].id:"");$("dp").showModal()}
 $("pc").onclick=function(){$("dp").close()};
-$("sp").onclick=function(){
-  var c=S.cred.filter(function(x){return x.id===eP})[0];if(!c)return;
-  var m=parseFloat($("p-mon").value);if(!(m>0)){$("p-mon").focus();return}
-  var acc=$("p-acc").value,ce=eff(c),yape=missingYapeBalance(c,creditAccountBalance(c)),lk=ce!==c&&!yape,cn=lk?"Pago de tarjeta":"Crédito";
-  var ns=Math.max(0,Math.round((ce.saldo-m)*100)/100);
-  var rec={saldo:lk?c.saldo:ns,cuotas_pagadas:yape&&ns>0?c.cp:c.cp+1,proximo_pago:ns>0&&c.prox?(yape?c.prox:addPer(c.prox,c.frec)):null};
-  var b=$("sp");b.disabled=true;
-  var pre=acc&&!S.cats.some(function(x){return x.nombre===cn})?up("categorias",{nombre:cn,emoji:"💳",color:"#E5566B",tipo:"gasto"},null).then(function(d){S.cats.push(d);applyCats()}):Promise.resolve();
-  pre.then(function(){return up("creditos",rec,c.id)}).then(function(d){
-    var x=mapR(d);S.cred=S.cred.map(function(e){return e.id===c.id?x:e});
-    if(!acc)return;
-    return up("gastos",{tipo:"gasto",amount:m,cat:cn,note:(lk?"Pago ":"Cuota ")+c.nombre,date:today(),cuenta_id:acc},null).then(function(g){S.mov.push(mapM(g));
-      if(lk)return up("gastos",{tipo:"ingreso",amount:m,cat:cn,note:"Pago "+c.nombre,date:today(),cuenta_id:c.cuenta},null).then(function(g2){S.mov.push(mapM(g2))})});
-  }).then(function(){$("dp").close();render()}).catch(fail).then(function(){b.disabled=false});
+function creditPaymentError(error){
+  if(error&&(error.code==="PGRST202"||error.code==="42883")){
+    toast("Ejecuta supabase-pagos-creditos.sql en Supabase para activar los pagos vinculados.");
+  }else if(error&&error.code==="P0001"){
+    toast(error.message);
+  }else fail();
+}
+function applyCreditPayment(credit){
+  if(credit)S.cred=S.cred.map(function(item){return String(item.id)===String(credit.id)?mapR(credit):item});
+}
+$("sp").onclick=async function(){
+  var button=$("sp"),c=S.cred.find(function(x){return x.id==eP});
+  if(button.disabled||!c||!U)return;
+  var amount=Math.round($("p-mon").valueAsNumber*100)/100;
+  if(!Number.isFinite(amount)||amount<=0){$("p-mon").focus();return}
+  var user=U,request=creditPaymentRequest,account=$("p-acc").value||null;
+  var linked=eff(c)!==c&&!missingYapeBalance(c,creditAccountBalance(c));
+  var category=linked?"Pago de tarjeta":"Crédito";
+  button.disabled=true;
+  try{
+    var result=await sb.rpc("registrar_pago_credito",{
+      p_pago:request,p_credito:String(c.id),p_monto:amount,p_cuenta:account,p_fecha:today(),
+      p_saldo_actual:c.saldo,p_cuotas_actuales:c.cp,p_proximo_actual:c.prox||null
+    });
+    if(result.error)throw result.error;
+    if(U!==user)return;
+    applyCreditPayment(result.data.credito);
+    result.data.movimientos.forEach(function(row){
+      if(!S.mov.some(function(item){return item.id===row.id}))S.mov.push(mapM(row));
+    });
+    if(creditPaymentRequest===request)$("dp").close();
+    render();
+    if(account&&!S.cats.some(function(x){return x.nombre===category&&x.tipo==="gasto"})){
+      up("categorias",{nombre:category,emoji:"💳",color:"#E5566B",tipo:"gasto"},null).then(function(added){
+        if(U===user){S.cats.push(added);applyCats();render()}
+      }).catch(function(){});
+    }
+  }catch(error){creditPaymentError(error)}
+  finally{button.disabled=false}
 };
 var IC={ward:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12m3-9h-4.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"/>',home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>',card:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>',up:'<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',down:'<line x1="17" y1="7" x2="7" y2="17"/><polyline points="17 17 7 17 7 7"/>',zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',swap:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',filter:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'};
 function ic(p){return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
@@ -2345,7 +2377,32 @@ document.addEventListener("click",function(ev){
   else if(d.ce){var c=S.cats.filter(function(x){return x.id==d.ce})[0];if(c)openC(c)}
   else if(d.cd){askD("¿Eliminar esta categoría? Los movimientos que la usan se mostrarán como “"+(S.cats.filter(function(x){return x.id==d.cd})[0]||{}).nombre+"” sin ícono.",function(){rm("categorias",d.cd).then(function(){S.cats=S.cats.filter(function(x){return x.id!=d.cd});applyCats();render()}).catch(fail)})}
   else if(d.e){if($("dd").open)$("dd").close();var m=S.mov.filter(function(x){return x.id==d.e})[0];if(m)openM(m)}
-  else if(d.d){if($("dd").open)$("dd").close();askD("¿Eliminar este movimiento?",function(){Promise.all([rm("gastos",d.d)].concat(d.d2?[rm("gastos",d.d2)]:[])).then(function(){S.mov=S.mov.filter(function(x){return x.id!=d.d&&x.id!=d.d2});render()}).catch(fail)})}
+  else if(d.d){
+    if($("dd").open)$("dd").close();
+    var movement=S.mov.find(function(x){return x.id===d.d});
+    if(movement&&movement.pago){
+      ask({t:"Anular pago",m:"Se eliminará el movimiento y la cuota volverá a estar pendiente.",ok:"Anular pago",dg:1},function(){
+        var user=U;
+        sb.rpc("anular_pago_credito",{p_pago:movement.pago}).then(function(result){
+          if(result.error)throw result.error;
+          if(U!==user)return;
+          applyCreditPayment(result.data.credito);
+          S.mov=S.mov.filter(function(x){return x.pago!==movement.pago&&result.data.movimientos.indexOf(x.id)===-1});
+          render();
+          toast("Pago anulado. Revisa tu crédito.");
+        }).catch(creditPaymentError);
+      });
+    }else{
+      var legacy=movement&&((movement.cat==="Crédito"&&/^Cuota /.test(movement.note))
+        ||(movement.cat==="Pago de tarjeta"&&/^Pago /.test(movement.note)));
+      askD(legacy?"Este pago es anterior al vínculo de cuotas. Si lo eliminas, revisa el saldo y las cuotas pagadas en Editar crédito."
+        :"¿Eliminar este movimiento?",function(){
+        Promise.all([rm("gastos",d.d)].concat(d.d2?[rm("gastos",d.d2)]:[])).then(function(){
+          S.mov=S.mov.filter(function(x){return x.id!=d.d&&x.id!=d.d2});render();
+        }).catch(fail);
+      });
+    }
+  }
   else if(d.ae){var a=S.acc.filter(function(x){return x.id==d.ae})[0];if(a)openA(a)}
   else if(d.ad){askD("¿Eliminar esta cuenta? Sus movimientos quedarán sin cuenta.",function(){rm("cuentas",d.ad).then(function(){S.acc=S.acc.filter(function(x){return x.id!=d.ad});S.mov.forEach(function(x){if(x.cuenta==d.ad)x.cuenta=null});render()}).catch(fail)})}
 });
